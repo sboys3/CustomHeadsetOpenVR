@@ -131,6 +131,14 @@ struct CustomShaderConfig{
 	double packedFoveationCenterSizeY = 0.6;
 	// Locates the foveated region in the center of the image instead of the corner.
 	bool packedFoveationCentered = true;
+	// side length of the background grid: the unit square is sliced into the square of this cells
+	int packedFoveationGridCount = 8;
+	// how much each packed cell is padded by when packing
+	double packedFoveationCellPadding = 1.03;
+	// how much the fovea region is padded by when packing
+	double packedFoveationFoveaPadding = 1.01;
+	// width of the blend between the foveated region and the background in percentage
+	double packedFoveationFoveaTransition = 20;
 };
 
 

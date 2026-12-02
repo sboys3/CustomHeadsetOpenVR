@@ -2,6 +2,7 @@
 #include "Config.h"
 #include <string>
 #include <vector>
+#include <map>
 #include <mutex>
 
 
@@ -78,6 +79,10 @@ public:
 	void Start();
 	// create basic directory structure
 	void CreateDirectories();
+	// start a single-threaded synchronous client that connects to the ConfigSocketServer and receives overrides
+	void StartOverrideClient();
+	// the client thread body
+	void OverrideClientThread();
 	// thread to write info
 	// void WriteInfoThread();
 	// thread to write diagnostic info at 4 times per second
@@ -88,10 +93,22 @@ public:
 	void WatcherThreadDistortions();
 	// get folder with trailin slash for config files
 	std::string GetConfigFolder();
+
+	// config overrides from ConfigSocketServer clients, merged on top of the settings from disk when parsing the config.
+	std::map<std::string, void*> configOverrides;
+	std::mutex configOverridesLock;
+	// set or replace the override for a client (jsonOverride is a json string) and reload the config
+	void SetConfigOverride(std::string overrideId, std::string jsonOverride);
+	// remove a client's override and reload the config
+	void RemoveConfigOverride(std::string overrideId);
 private:
 	bool hasLoggedConfigFileNotFound = false;
 	std::mutex infoWriteLock;
 	std::mutex diagnosticWriteLock;
+	// whether the read-only override client has been started
+	bool overrideClientStarted = false;
+	// whether the override client thread should keep running
+	bool overrideClientRunning = false;
 };
 
 // global config loader object, used to load config files and watch for changes

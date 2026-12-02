@@ -30,6 +30,12 @@
     <ClInclude Include="src\Distortion\RadialBezierDistortionProfile.h">
       <Filter>Source Files</Filter>
     </ClInclude>
+    <ClInclude Include="src\Config\ConfigSocketServer.h">
+      <Filter>Source Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Config\SocketServer.h">
+      <Filter>Source Files</Filter>
+    </ClInclude>
     <ClInclude Include="src\Driver\DeviceProvider.h">
       <Filter>Source Files</Filter>
     </ClInclude>
@@ -83,6 +89,12 @@
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="src\Config\ConfigSocketServer.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Config\SocketServer.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="src\Driver\DeviceProvider.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>

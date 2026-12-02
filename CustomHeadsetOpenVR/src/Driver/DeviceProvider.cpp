@@ -4,6 +4,7 @@
 #include "CompositorPlugin.h"
 #include "HidModifier.h"
 #include "DriverLockout.h"
+#include "../Config/ConfigSocketServer.h"
 
 #include <chrono>
 #include <filesystem>
@@ -75,6 +76,7 @@ vr::EVRInitError CustomHeadsetDeviceProvider::Init(vr::IVRDriverContext *pDriver
 	WriteHasBeenRunSetting(driverName.c_str());
 	
 	driverConfigLoader.Start();
+	configSocketServer.Start();
 	// inject hooks into functions
 	InjectHooks(this, pDriverContext);
 	hidModifier.InjectHooks();
