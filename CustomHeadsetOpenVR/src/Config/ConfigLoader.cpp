@@ -6,11 +6,15 @@
 #include <chrono>
 #include "nlohmann/json.hpp"
 #include "../Driver/DriverLog.h"
+#include "ConfigSocketServer.h"
 #include "../Distortion/DistortionProfileConstructor.h"
 #ifdef _WIN32
 #include "Windows.h"
 #else
 #include <unistd.h>
+#include <sys/socket.h>
+#include <sys/un.h>
+#include <cstring>
 #endif
 
 using json = nlohmann::json;
@@ -35,6 +39,9 @@ std::string ConfigLoader::GetConfigFolder(){
 void parseBaseHeadsetConfig(json headsetData, Config::BaseHeadsetConfig& headsetConfig){
 	if(headsetData["enable"].is_boolean()){
 		headsetConfig.enable = headsetData["enable"].get<bool>();
+	}
+	if(headsetData["displayName"].is_string()){
+		headsetConfig.displayName = headsetData["displayName"].get<std::string>();
 	}
 	if(headsetData["ipd"].is_number()){
 		headsetConfig.ipd = headsetData["ipd"].get<double>();
@@ -231,6 +238,18 @@ void freeLighthouseOverrides(std::vector<Config::LighthouseOverride>& overrides)
 	}
 }
 
+// recursively merge override json on top of base json (copied from HidModifier)
+template<typename JsonType>
+static void mergeJson(JsonType& base, const JsonType& override) {
+    for (auto it = override.begin(); it != override.end(); ++it) {
+        if (base.contains(it.key()) && base[it.key()].is_object() && it.value().is_object()) {
+            mergeJson(base[it.key()], it.value());
+        } else {
+            base[it.key()] = it.value();
+        }
+    }
+}
+
 void ConfigLoader::ParseConfig(){
 	// acquire driverConfig.configLock for the duration of this function
 	// std::lock_guard<std::mutex> lock(driverConfig.configLock);
@@ -248,6 +267,17 @@ void ConfigLoader::ParseConfig(){
 	try{
 		// parse with support for comments
 		json data = json::parse(configFile, nullptr, true, true);
+		// merge in config overrides from socket clients on top of the settings from disk
+		{
+			std::lock_guard<std::mutex> lock(configOverridesLock);
+			for(auto& overridePair : configOverrides){
+				if(overridePair.second != nullptr){
+					mergeJson(data, *static_cast<json*>(overridePair.second));
+					// std::string jsonString = static_cast<json*>(overridePair.second)->dump();
+					// DriverLog("merging in json %s", jsonString.c_str());
+				}
+			}
+		}
 		Config newConfig = {};
 		if(data["meganeX8K"].is_object()){
 			json headsetData = data["meganeX8K"];
@@ -442,6 +472,42 @@ void ConfigLoader::ParseConfig(){
 				if(customShaderData["colorMultiplier"]["g"].is_number()){ colorMultiplier.g = customShaderData["colorMultiplier"]["g"].get<double>(); }
 				if(customShaderData["colorMultiplier"]["b"].is_number()){ colorMultiplier.b = customShaderData["colorMultiplier"]["b"].get<double>(); }
 			}
+			if(customShaderData["enablePackedFoveation"].is_boolean()){
+				newConfig.customShader.enablePackedFoveation = customShaderData["enablePackedFoveation"].get<bool>();
+			}
+			if(customShaderData["packedFoveationDataThreshold"].is_number()){
+				newConfig.customShader.packedFoveationDataThreshold = customShaderData["packedFoveationDataThreshold"].get<double>();
+			}
+			if(customShaderData["packedFoveationDisableForInvalidData"].is_boolean()){
+				newConfig.customShader.packedFoveationDisableForInvalidData = customShaderData["packedFoveationDisableForInvalidData"].get<bool>();
+			}
+			if(customShaderData["packedFoveationFovX"].is_number()){
+				newConfig.customShader.packedFoveationFovX = customShaderData["packedFoveationFovX"].get<double>();
+			}
+			if(customShaderData["packedFoveationFovY"].is_number()){
+				newConfig.customShader.packedFoveationFovY = customShaderData["packedFoveationFovY"].get<double>();
+			}
+			if(customShaderData["packedFoveationCenterSizeX"].is_number()){
+				newConfig.customShader.packedFoveationCenterSizeX = customShaderData["packedFoveationCenterSizeX"].get<double>();
+			}
+			if(customShaderData["packedFoveationCenterSizeY"].is_number()){
+				newConfig.customShader.packedFoveationCenterSizeY = customShaderData["packedFoveationCenterSizeY"].get<double>();
+			}
+			if(customShaderData["packedFoveationCentered"].is_boolean()){
+				newConfig.customShader.packedFoveationCentered = customShaderData["packedFoveationCentered"].get<bool>();
+			}
+			if(customShaderData["packedFoveationGridCount"].is_number()){
+				newConfig.customShader.packedFoveationGridCount = customShaderData["packedFoveationGridCount"].get<int>();
+			}
+			if(customShaderData["packedFoveationCellPadding"].is_number()){
+				newConfig.customShader.packedFoveationCellPadding = customShaderData["packedFoveationCellPadding"].get<double>();
+			}
+			if(customShaderData["packedFoveationFoveaPadding"].is_number()){
+				newConfig.customShader.packedFoveationFoveaPadding = customShaderData["packedFoveationFoveaPadding"].get<double>();
+			}
+			if(customShaderData["packedFoveationFoveaTransition"].is_number()){
+				newConfig.customShader.packedFoveationFoveaTransition = customShaderData["packedFoveationFoveaTransition"].get<double>();
+			}
 		}
 		if(data["forceTracking"].is_boolean()){
 			newConfig.forceTracking = data["forceTracking"].get<bool>();
@@ -484,6 +550,8 @@ void ConfigLoader::ParseConfig(){
 			driverConfig = newConfig;
 			freeLighthouseOverrides(oldConfig.lighthouseOverrides);
 		}
+		// wake the socket server event monitor so it sends the current state events to clients
+		configSocketServer.BroadcastStateEvents();
 	}catch(const std::exception& e){
 		DriverLog("Failed to parse config file: %s", e.what());
 		return;
@@ -544,6 +612,7 @@ DistortionProfileConfig ConfigLoader::ParseDistortionConfig(std::string name){
 ordered_json baseHeadsetInfo(Config::BaseHeadsetConfig& headsetConfig){
 	ordered_json result = {
 		{"enable", headsetConfig.enable},
+		{"displayName", headsetConfig.displayName},
 		{"ipd", headsetConfig.ipd},
 		{"ipdOffset", headsetConfig.ipdOffset},
 		{"hardwareIpd", headsetConfig.hardwareIpd},
@@ -707,6 +776,18 @@ void ConfigLoader::WriteInfo(){
 						{"g", defaultSettings.customShader.colorMultiplier.g},
 						{"b", defaultSettings.customShader.colorMultiplier.b},
 					}},
+					{"enablePackedFoveation", defaultSettings.customShader.enablePackedFoveation},
+					{"packedFoveationDataThreshold", defaultSettings.customShader.packedFoveationDataThreshold},
+					{"packedFoveationDisableForInvalidData", defaultSettings.customShader.packedFoveationDisableForInvalidData},
+					{"packedFoveationFovX", defaultSettings.customShader.packedFoveationFovX},
+					{"packedFoveationFovY", defaultSettings.customShader.packedFoveationFovY},
+					{"packedFoveationCenterSizeX", defaultSettings.customShader.packedFoveationCenterSizeX},
+					{"packedFoveationCenterSizeY", defaultSettings.customShader.packedFoveationCenterSizeY},
+					{"packedFoveationCentered", defaultSettings.customShader.packedFoveationCentered},
+					{"packedFoveationGridCount", defaultSettings.customShader.packedFoveationGridCount},
+					{"packedFoveationCellPadding", defaultSettings.customShader.packedFoveationCellPadding},
+					{"packedFoveationFoveaPadding", defaultSettings.customShader.packedFoveationFoveaPadding},
+					{"packedFoveationFoveaTransition", defaultSettings.customShader.packedFoveationFoveaTransition},
 				}},
 				{"forceTracking", defaultSettings.forceTracking},
 				{"forceTrackingHeadsetOnly", defaultSettings.forceTrackingHeadsetOnly},
@@ -778,6 +859,8 @@ void ConfigLoader::WriteInfo(){
 		DriverLog("Failed to write info: %s", e.what());
 	}
 	infoFile.close();
+	// wake the socket server event monitor so it sends the current state events to clients immediately
+	configSocketServer.BroadcastStateEvents();
 }
 
 void ConfigLoader::ReadInfo(){
@@ -1133,6 +1216,10 @@ void ConfigLoader::Start(){
 	}catch(const std::exception& e){
 		DriverLog("Failed to manage info.json: %s", e.what());
 	}
+	if(watchInfo){
+		// connect to the config socket server as a client so that this process (e.g. the compositor) also receives and applies overrides
+		StartOverrideClient();
+	}
 	if(!watchInfo && !onlyHandlePrivateFunctionality){
 		// Set the current process ID
 		#ifdef _WIN32
@@ -1165,5 +1252,224 @@ void ConfigLoader::Start(){
 	}
 }
 
+
+void ConfigLoader::SetConfigOverride(std::string overrideId, std::string jsonOverride){
+	json* parsed = nullptr;
+	try{
+		// parse with support for comments
+		parsed = new json(json::parse(jsonOverride, nullptr, true, true));
+	}catch(const std::exception& e){
+		DriverLog("Failed to parse config override from %s: %s", overrideId.c_str(), e.what());
+		delete parsed;
+		return;
+	}
+	{
+		std::lock_guard<std::mutex> lock(configOverridesLock);
+		auto existing = configOverrides.find(overrideId);
+		if(existing != configOverrides.end()){
+			delete static_cast<json*>(existing->second);
+		}
+		configOverrides[overrideId] = parsed;
+	}
+	DriverLog("Config override set by %s", overrideId.c_str());
+	ParseConfig();
+	// notify clients that opted in to receive overrides that this override was added or replaced
+	ordered_json eventJson = *parsed;
+	eventJson["overrideId"] = overrideId;
+	configSocketServer.BroadcastOverrideEvent("OverrideSet", eventJson.dump());
+}
+
+void ConfigLoader::RemoveConfigOverride(std::string overrideId){
+	bool hadOverride = false;
+	{
+		std::lock_guard<std::mutex> lock(configOverridesLock);
+		auto existing = configOverrides.find(overrideId);
+		if(existing != configOverrides.end()){
+			delete static_cast<json*>(existing->second);
+			configOverrides.erase(existing);
+			hadOverride = true;
+		}
+	}
+	if(hadOverride){
+		DriverLog("Config override removed from %s", overrideId.c_str());
+		ParseConfig();
+		// notify clients that opted in to receive overrides that this override was removed
+		ordered_json eventJson = {{"overrideId", overrideId}};
+		configSocketServer.BroadcastOverrideEvent("OverrideRemoved", eventJson.dump());
+	}
+}
+
+// override client
+// A single-threaded synchronous client that connects to the ConfigSocketServer and
+// receives overrides via the ReceiveOverrides command. This lets a read-only process
+// such as the compositor (which runs with watchInfo set) also apply overrides. It uses
+// the simple synchronous I/O APIs because there is only one thread doing I/O, so the
+// overlapped I/O that the server needs is not required here.
+void ConfigLoader::StartOverrideClient(){
+	if(overrideClientStarted){
+		return;
+	}
+	overrideClientStarted = true;
+	try{
+		std::thread clientThread(&ConfigLoader::OverrideClientThread, this);
+		clientThread.detach();
+	}catch(const std::exception& e){
+		DriverLog("Failed to start override client: %s", e.what());
+	}
+}
+
+void ConfigLoader::OverrideClientThread(){
+	overrideClientRunning = true;
+	while(started && overrideClientRunning){
+		// the open connection: a pipe handle on Windows, a socket fd on Linux.
+		// stored as void* so the rest of the code uses a single variable name.
+		void* connection = nullptr;
+		#ifdef _WIN32
+		for(int attempt = 0; attempt < 50 && (connection == nullptr || connection == INVALID_HANDLE_VALUE); attempt++){
+			connection = (void*)CreateFileA("\\\\.\\pipe\\CustomHeadset", GENERIC_READ | GENERIC_WRITE, 0, NULL, OPEN_EXISTING, 0, NULL);
+			if(connection == nullptr || connection == INVALID_HANDLE_VALUE){
+				Sleep(1000);
+			}
+		}
+		if(connection == nullptr || connection == INVALID_HANDLE_VALUE){
+			DriverLog("Override client: could not connect to pipe");
+			break;
+		}
+		#else
+		char* runtimeDir = std::getenv("XDG_RUNTIME_DIR");
+		std::string socketPath = (runtimeDir != nullptr && runtimeDir[0] != '\0' ? std::string(runtimeDir) : "/tmp") + "/CustomHeadset.sock";
+		for(int attempt = 0; attempt < 50 && connection == nullptr; attempt++){
+			int fd = socket(AF_UNIX, SOCK_STREAM, 0);
+			if(fd == -1){
+				break;
+			}
+			struct sockaddr_un addr = {};
+			addr.sun_family = AF_UNIX;
+			strncpy(addr.sun_path, socketPath.c_str(), sizeof(addr.sun_path) - 1);
+			if(connect(fd, (struct sockaddr*)&addr, sizeof(addr)) == -1){
+				close(fd);
+				std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+			}else{
+				connection = (void*)(intptr_t)fd;
+			}
+		}
+		if(connection == nullptr){
+			DriverLog("Override client: could not connect to socket %s", socketPath.c_str());
+			break;
+		}
+		#endif
+		DriverLog("Override client: connected to server");
+		
+		// synchronous read/write helpers (single thread, so no overlapped I/O needed).
+		auto writeAll = [](void* connection, const char* buffer, size_t length) -> bool{
+			size_t total = 0;
+			while(total < length){
+				#ifdef _WIN32
+				DWORD chunk = 0;
+				if(!WriteFile((HANDLE)connection, buffer + total, (DWORD)(length - total), &chunk, NULL) || chunk == 0) return false;
+				#else
+				ssize_t chunk = write((int)(intptr_t)connection, buffer + total, length - total);
+				if(chunk <= 0) return false;
+				#endif
+				total += (size_t)chunk;
+			}
+			return true;
+		};
+		auto readAll = [](void* connection, char* buffer, size_t length) -> bool{
+			size_t total = 0;
+			while(total < length){
+				#ifdef _WIN32
+				DWORD chunk = 0;
+				if(!ReadFile((HANDLE)connection, buffer + total, (DWORD)(length - total), &chunk, NULL) || chunk == 0) return false;
+				#else
+				ssize_t chunk = read((int)(intptr_t)connection, buffer + total, length - total);
+				if(chunk <= 0) return false;
+				#endif
+				total += (size_t)chunk;
+			}
+			return true;
+		};
+		auto sendMessage = [&](const std::string& name, const std::string& data) -> bool{
+			std::vector<char> buffer;
+			buffer.reserve(1 + name.size() + 1 + 4 + data.size() + 1);
+			buffer.push_back((char)(uint8_t)name.size());
+			buffer.insert(buffer.end(), name.begin(), name.end());
+			buffer.push_back(0);
+			uint32_t dataSize = (uint32_t)data.size();
+			buffer.push_back((char)(dataSize & 0xFF));
+			buffer.push_back((char)((dataSize >> 8) & 0xFF));
+			buffer.push_back((char)((dataSize >> 16) & 0xFF));
+			buffer.push_back((char)((dataSize >> 24) & 0xFF));
+			buffer.insert(buffer.end(), data.begin(), data.end());
+			buffer.push_back(0);
+			return writeAll(connection, buffer.data(), buffer.size());
+		};
+		
+		// opt in to receiving overrides, the server immediately dumps all existing overrides
+		if(!sendMessage("ReceiveOverrides", "")){
+			DriverLog("Override client: failed to send ReceiveOverrides");
+		}
+		
+		// read messages until the connection is lost
+		while(started && overrideClientRunning){
+			uint8_t nameSize = 0;
+			if(!readAll(connection, (char*)&nameSize, 1) || nameSize == 0){
+				break;
+			}
+			std::string name(nameSize, '\0');
+			if(!readAll(connection, name.data(), nameSize)) break;
+			char nameNull = 0;
+			if(!readAll(connection, &nameNull, 1)) break;
+			uint32_t dataSize = 0;
+			if(!readAll(connection, (char*)&dataSize, 4)) break;
+			std::string data;
+			if(dataSize > 0){
+				if(dataSize > 16 * 1024 * 1024) break;
+				data.resize(dataSize);
+				if(!readAll(connection, data.data(), dataSize)) break;
+			}
+			char dataNull = 0;
+			if(!readAll(connection, &dataNull, 1)) break;
+			
+			if(name == "OverrideSet"){
+				// apply the override, the overrideId field identifies which client it belongs to
+				std::string overrideId = "unknown";
+				std::string overrideData = data;
+				try{
+					ordered_json parsed = ordered_json::parse(data);
+					if(parsed.contains("overrideId") && parsed["overrideId"].is_string()){
+						overrideId = parsed["overrideId"].get<std::string>();
+						// strip the routing field so it is not merged into the config
+						parsed.erase("overrideId");
+						overrideData = parsed.dump();
+					}
+				}catch(const std::exception& e){
+					DriverLog("Override client: failed to parse OverrideSet event: %s", e.what());
+					continue;
+				}
+				SetConfigOverride(overrideId, overrideData);
+			}else if(name == "OverrideRemoved"){
+				std::string overrideId = "unknown";
+				try{
+					ordered_json parsed = ordered_json::parse(data);
+					if(parsed.contains("overrideId") && parsed["overrideId"].is_string()){
+						overrideId = parsed["overrideId"].get<std::string>();
+					}
+				}catch(const std::exception& e){
+					DriverLog("Override client: failed to parse OverrideRemoved event: %s", e.what());
+					continue;
+				}
+				RemoveConfigOverride(overrideId);
+			}
+		}
+		
+		// connection lost, clean up and reconnect
+		#ifdef _WIN32
+		CloseHandle((HANDLE)connection);
+		#else
+		close((int)(intptr_t)connection);
+		#endif
+	}
+}
 
 ConfigLoader driverConfigLoader = {};

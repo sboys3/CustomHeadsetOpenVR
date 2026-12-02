@@ -15,6 +15,8 @@
 #include <fstream>
 #include <thread>
 #include <cstdint>
+#include <cmath>
+#include <cstdio>
 
 #include "../../../ThirdParty/easywsclient/easywsclient.hpp"
 
@@ -99,6 +101,9 @@ static std::unordered_map<uint64_t, CachedShader> shaderCache;
 // Ordered list of hashes for LRU eviction (oldest at front)
 static std::list<uint64_t> shaderCacheOrder;
 
+// stores the last compiled bytecode for each shader type so the hot path can reuse it instead of recompiling
+static std::unordered_map<std::string, Bytecode> lastCompiledShaders;
+
 // FNV-1a hash function for generating unique hashes from data
 static uint64_t FNV1aHash(const void* data, size_t length){
 	uint64_t hash = 0xCBF29CE484222325; // FNV offset basis
@@ -132,6 +137,21 @@ static void EvictOldestShaderCacheEntry(){
 	if(it != shaderCache.end()){
 		shaderCache.erase(it);
 	}
+}
+
+// returns the last compiled bytecode for a shader type, compiling and storing it if not yet cached
+static Bytecode GetLastCompiledShader(const std::string& identifierString){
+	// fast path: reuse the last compiled version to avoid recompiling in the hot path
+	{
+		std::lock_guard<std::mutex> lock(shaderCacheMutex);
+		auto it = lastCompiledShaders.find(identifierString);
+		if(it != lastCompiledShaders.end() && it->second.data != nullptr && it->second.length > 0){
+			Bytecode result = {new char[it->second.length], it->second.length};
+			memcpy(result.data, it->second.data, it->second.length);
+			return result;
+		}
+	}
+	return {};
 }
 
 // Compile a shader from file with caching based on file content and defines
@@ -279,7 +299,7 @@ static void DetourCreatePixelShader(ID3D11Device* _this, const void* pShaderByte
 	std::string identifierString((char*)pShaderBytecode, 32);
 	// LogShaderIdentifier(identifierString, BytecodeLength);
 	if(driverConfig.customShader.enable && shaderReplacements.find(identifierString) != shaderReplacements.end()){
-		Bytecode newBytecode = shaderReplacements[identifierString]();
+		Bytecode newBytecode = GetLastCompiledShader(identifierString);
 		// DriverLog("==================================");
 		if(newBytecode.data == nullptr || newBytecode.length == 0){
 			DriverLog("Failed to get new bytecode");
@@ -411,7 +431,7 @@ static std::map<Config::HeadsetType, std::vector<double>> srgbColorCorrectionWit
 // replace SHADER_VARIABLES with the decoded content, and write a .processed.hlsl file.
 // Always writes the output file (even if blank) to prevent stale data from being used
 // when the decoder fails on new bytecode. Returns the absolute path to the .processed.hlsl file.
-static std::string DecodeShaderAndWriteProcessedFile(std::string sourceShaderName, std::string originalShaderName){
+static std::string DecodeShaderAndWriteProcessedFile(std::string sourceShaderName, std::string originalShaderName, std::string* outputIdentifierString = nullptr){
     
     // Create temp directory within the shader folder
     std::string shaderPath = getShaderPath();
@@ -451,6 +471,10 @@ static std::string DecodeShaderAndWriteProcessedFile(std::string sourceShaderNam
         fread(bytecode.data(), 1, bytecodeLength, inFile);
         fclose(inFile);
         // DriverLog("Read original shader bytecode from %s (%zu bytes)", bytecodeFullPath.c_str(), bytecodeLength);
+		
+		if(outputIdentifierString && bytecodeLength >= 32){
+			*outputIdentifierString = std::string((char*)bytecode.data(), 32);
+		}
         
         // Decode shader variables
         hlsl = DecodeShaderVariables(bytecode.data(), static_cast<uint32_t>(bytecodeLength));
@@ -527,11 +551,12 @@ Bytecode DistortionShader(bool muraCorrection = false, bool noDistortion = false
 	
 	std::string fullSourcePath = getShaderPath() + "distort_ps_layered.hlsl";
 	
+	std::string identifierString;
 	// Decode the original shader bytecode, replace SHADER_VARIABLES, and write .processed.hlsl
-	std::string fullProcessedPath = DecodeShaderAndWriteProcessedFile("distort_ps_layered.hlsl", originalShaderName);
+	std::string fullProcessedPath = DecodeShaderAndWriteProcessedFile("distort_ps_layered.hlsl", originalShaderName, &identifierString);
 	
 	// create defines for shader settings
-	D3D_SHADER_MACRO defines[60] = {};
+	D3D_SHADER_MACRO defines[80] = {};
 	int definesCount = 0;
 	
 	if(driverConfigLoader.info.connectedHeadset == Config::HeadsetType::MeganeX8K){
@@ -704,6 +729,131 @@ Bytecode DistortionShader(bool muraCorrection = false, bool noDistortion = false
 		contrastString = std::to_string(driverConfig.customShader.samplingFilterCASContrast);
 		defines[definesCount++] = {"CAS_CONTRAST", contrastString.c_str()};
 	}
+	std::string packedFoveationDataThreshold;
+	std::string packedFoveationInvTanX;
+	std::string packedFoveationInvTanY;
+	std::string packedFoveationSampleScale;
+	std::string packedFoveationFoveaSampleScale;
+	std::string packedFoveationGrid;
+	std::string packedFoveationCells;
+	std::string packedFoveationCenterSize;
+	std::string packedFoveationCellSide;
+	std::string packedFoveationType1Cells;
+	std::string packedFoveationType1GridW;
+	std::string packedFoveationType2GridW;
+	std::string packedFoveationFoveaTransition;
+	if(driverConfig.customShader.enablePackedFoveation){
+		// this is spelled out with more precision than std::to_string keeps.
+		auto fmtDecimal = [](double v){ char b[48]; snprintf(b, sizeof(b), "%.20f", v); return std::string(b); };
+		defines[definesCount++] = {"PACKED_FOVEATION", "1"};
+		if(driverConfig.customShader.packedFoveationCentered){
+			defines[definesCount++] = {"PACKED_FOVEATION_CENTERED", "1"};
+		}
+		packedFoveationDataThreshold = fmtDecimal(driverConfig.customShader.packedFoveationDataThreshold);
+		defines[definesCount++] = {"PACKED_FOVEATION_DATA_THRESHOLD", packedFoveationDataThreshold.c_str()};
+		if(driverConfig.customShader.packedFoveationDisableForInvalidData){
+			defines[definesCount++] = {"PACKED_FOVEATION_DISABLE_FOR_INVALID_DATA", "1"};
+		}
+		// the foveation fov is only ever used as 1/tan(fov/2) when projecting a ray  onto the foveation image plane
+		packedFoveationInvTanX = fmtDecimal(1.0 / std::tan(driverConfig.customShader.packedFoveationFovX * 0.5 * 0.0174532925199433));
+		defines[definesCount++] = {"PACKED_FOVEATION_INV_TAN_X", packedFoveationInvTanX.c_str()};
+		packedFoveationInvTanY = fmtDecimal(1.0 / std::tan(driverConfig.customShader.packedFoveationFovY * 0.5 * 0.0174532925199433));
+		defines[definesCount++] = {"PACKED_FOVEATION_INV_TAN_Y", packedFoveationInvTanY.c_str()};
+		packedFoveationSampleScale = fmtDecimal(1.0 / driverConfig.customShader.packedFoveationCellPadding);
+		defines[definesCount++] = {"PACKED_FOVEATION_CELL_SAMPLE_SCALE", packedFoveationSampleScale.c_str()};
+		packedFoveationFoveaSampleScale = fmtDecimal(1.0 / driverConfig.customShader.packedFoveationFoveaPadding);
+		defines[definesCount++] = {"PACKED_FOVEATION_FOVEA_SAMPLE_SCALE", packedFoveationFoveaSampleScale.c_str()};
+		if(driverConfig.customShader.packedFoveationFoveaTransition != 0.0){
+			// the config stores the transition width as a percentage and the shader wants that as a fraction of the half size (0-0.5)
+			packedFoveationFoveaTransition = fmtDecimal(driverConfig.customShader.packedFoveationFoveaTransition * 0.005);
+			defines[definesCount++] = {"PACKED_FOVEATION_FOVEA_TRANSITION", packedFoveationFoveaTransition.c_str()};
+		}
+		packedFoveationCenterSize = fmtDecimal(driverConfig.customShader.packedFoveationCenterSizeX) + ", " + fmtDecimal(driverConfig.customShader.packedFoveationCenterSizeY);
+		defines[definesCount++] = {"PACKED_FOVEATION_CENTER_SIZE", packedFoveationCenterSize.c_str()};
+		int packedFoveationGridSide = driverConfig.customShader.packedFoveationGridCount;
+		packedFoveationGridSide = packedFoveationGridSide / 2 * 2;
+		if(packedFoveationGridSide < 2) packedFoveationGridSide = 2;
+		float packedFoveationCellCount = (float)(packedFoveationGridSide * packedFoveationGridSide);
+		packedFoveationGrid = fmtDecimal(packedFoveationGridSide);
+		packedFoveationCells = fmtDecimal(packedFoveationGridSide * packedFoveationGridSide);
+		defines[definesCount++] = {"PACKED_FOVEATION_GRID", packedFoveationGrid.c_str()};
+		defines[definesCount++] = {"PACKED_FOVEATION_CELLS", packedFoveationCells.c_str()};
+		{
+			// The packing layout depends only on the fovea size and the cell count,
+			// so it is frame-constant: find the packing maximum cell side by binary
+			// search and seat the background cells to capacity
+			float foveaW = (float)driverConfig.customShader.packedFoveationCenterSizeX;
+			float foveaH = (float)driverConfig.customShader.packedFoveationCenterSizeY;
+			// Which rectangles make up the free space + how many of each (count).
+			// corner: one TOP bounded by the sides + one full-height SIDE (count=1,1).
+			// centred: two full-height SIDE strips + two TOP/BOTTOM caps (count=2,2).
+			// Only the rectangle sizes and counts differ between layouts; the search and seating below are shared.
+			float type1RectW, type1RectH, type2RectW, type2RectH, type1Count, type2Count;
+			if(driverConfig.customShader.packedFoveationCentered){
+				type1RectW = (1.0f - foveaW) * 0.5f; type1RectH = 1.0f;                  // a SIDE strip (two)
+				type2RectW = foveaW;                   type2RectH = (1.0f - foveaH) * 0.5f; // a CAP (two)
+				type1Count = 2.0f; type2Count = 2.0f;
+			}else{
+				type1RectW = foveaW;                   type1RectH = 1.0f - foveaH;       // TOP, bounded by the sides (one)
+				type2RectW = 1.0f - foveaW;            type2RectH = 1.0f;                // full-height SIDE (one)
+				type1Count = 1.0f; type2Count = 1.0f;
+			}
+			float freeArea = type1RectW * type1RectH * type1Count + type2RectW * type2RectH * type2Count; // = 1 - foveaW*foveaH
+			// Degenerate defaults (the fovea covers the whole buffer, no cell
+			// fits): the shader routes every pixel to the fovea and never calls
+			// the packing map, so these just need to be self-consistent.
+			float cellSide = 0.0f, type1Cells = 0.0f, type1GridW = 1.0f, type2GridW = 1.0f;
+			if(freeArea > 0.0f){
+				// Free-space capacity C: the number of grid slots of side `side`
+				// across all region instances. A W x H rect's densest packing of
+				// congruent axis-aligned squares is its corner grid, so C is the
+				// most cells the free space can seat - and it is monotone
+				// non-increasing in `side`, which is what makes the search below safe.
+				auto packedFoveationCap = [](float rect1W, float rect1H, float count1, float rect2W, float rect2H, float count2, float side) -> float {
+					if(side <= 0.0f) return 1.0e9f;
+					return count1 * floorf(rect1W/side) * floorf(rect1H/side) + count2 * floorf(rect2W/side) * floorf(rect2H/side);
+				};
+				// Binary-search cellSide* = max{cellSide : C(cellSide) >= cellCount}.
+				// hi is the area bound (cellCount squares of side cellSide need
+				// cellCount*cellSide^2 <= the free area, so no cellSide above it is
+				// feasible); lo starts feasible. C is monotone non-increasing, so lo
+				// stays feasible / hi infeasible through every step and the search can
+				// never overshoot cellSide*. 32 halvings drive hi-lo below one ulp.
+				float hi = sqrtf(freeArea / packedFoveationCellCount);
+				float lo = 0.0f;
+				for(int i = 0; i < 32; i++){
+					float mid = (lo + hi) * 0.5f;
+					if(packedFoveationCap(type1RectW, type1RectH, type1Count, type2RectW, type2RectH, type2Count, mid) >= packedFoveationCellCount){ lo = mid; }
+					else { hi = mid; }
+				}
+				cellSide = lo;
+				// Seat the cells greedily to capacity at cellSide*: region type 1
+				// first (it holds the FIRST cells), up to its instances' full grid
+				// capacity, the rest to region type 2. C(cellSide*) >= cellCount
+				// guarantees the two types together seat every cell, so every cell
+				// gets a slot; a type that cannot fit a whole column contributes 0 and
+				// is skipped automatically.
+				float type1GridCapacity = floorf(type1RectW/cellSide) * floorf(type1RectH/cellSide);
+				float type1CellsTotal = type1Count * type1GridCapacity; if(type1CellsTotal > packedFoveationCellCount) type1CellsTotal = packedFoveationCellCount;
+				float type2Cells = (packedFoveationCellCount - type1CellsTotal) / type2Count;
+				type1Cells = type1CellsTotal / type1Count;
+				// Each grid is floor(rect/cellSide) wide so no cell leaves its
+				// region; the grid heights are not needed by the inverse map.
+				if(type1Cells > 0.0f){ type1GridW = floorf(type1RectW/cellSide); if(type1GridW < 1.0f) type1GridW = 1.0f; }
+				else                 { type1GridW = 1.0f; }
+				if(type2Cells > 0.0f){ type2GridW = floorf(type2RectW/cellSide); if(type2GridW < 1.0f) type2GridW = 1.0f; }
+				else                 { type2GridW = 1.0f; }
+			}
+			packedFoveationCellSide = fmtDecimal(cellSide);
+			packedFoveationType1Cells = fmtDecimal(type1Cells);
+			packedFoveationType1GridW = fmtDecimal(type1GridW);
+			packedFoveationType2GridW = fmtDecimal(type2GridW);
+		}
+		defines[definesCount++] = {"PACKED_FOVEATION_CELL_SIDE",    packedFoveationCellSide.c_str()};
+		defines[definesCount++] = {"PACKED_FOVEATION_TYPE1_CELLS",  packedFoveationType1Cells.c_str()};
+		defines[definesCount++] = {"PACKED_FOVEATION_TYPE1_GRID_W", packedFoveationType1GridW.c_str()};
+		defines[definesCount++] = {"PACKED_FOVEATION_TYPE2_GRID_W", packedFoveationType2GridW.c_str()};
+	}
 	std::string colorMultiplierString = "";
 	if(driverConfig.customShader.colorMultiplier.r != 1.0 || driverConfig.customShader.colorMultiplier.g != 1.0 || driverConfig.customShader.colorMultiplier.b != 1.0) {
 		colorMultiplierString = std::to_string(driverConfig.customShader.colorMultiplier.r) + ", " + std::to_string(driverConfig.customShader.colorMultiplier.g) + ", " + std::to_string(driverConfig.customShader.colorMultiplier.b);
@@ -749,6 +899,17 @@ Bytecode DistortionShader(bool muraCorrection = false, bool noDistortion = false
 		DriverLog("Successfully compiled shader file: %s", fullProcessedPath.c_str());
 		// delete error file
 		remove(errorPath.c_str());
+		// store in last used cache
+		if(bytecode.data != nullptr && bytecode.length > 0){
+			std::lock_guard<std::mutex> lock(shaderCacheMutex);
+			auto it = lastCompiledShaders.find(identifierString);
+			if(it != lastCompiledShaders.end()){
+				delete[] it->second.data;
+			}
+			Bytecode stored = {new char[bytecode.length], bytecode.length};
+			memcpy(stored.data, bytecode.data, bytecode.length);
+			lastCompiledShaders[identifierString] = stored;
+		}
 		return bytecode;
 	}
 }
@@ -1046,9 +1207,19 @@ void ShaderReplacement::CheckSettingsThread(){
 				reloadShaders |= driverConfig.customShader.samplingFilterCASContrast != driverConfigOld.customShader.samplingFilterCASContrast;
 				reloadShaders |= driverConfig.customShader.samplingFilterHorizontalPercent != driverConfigOld.customShader.samplingFilterHorizontalPercent;
 				reloadShaders |= driverConfig.customShader.samplingFilterVerticalPercent != driverConfigOld.customShader.samplingFilterVerticalPercent;
-				reloadShaders |= driverConfig.customShader.colorMultiplier.r != driverConfigOld.customShader.colorMultiplier.r || 
-					driverConfig.customShader.colorMultiplier.g != driverConfigOld.customShader.colorMultiplier.g || 
-					driverConfig.customShader.colorMultiplier.b != driverConfigOld.customShader.colorMultiplier.b;
+				reloadShaders |= driverConfig.customShader.colorMultiplier.r != driverConfigOld.customShader.colorMultiplier.r || driverConfig.customShader.colorMultiplier.g != driverConfigOld.customShader.colorMultiplier.g || driverConfig.customShader.colorMultiplier.b != driverConfigOld.customShader.colorMultiplier.b;
+				reloadShaders |= driverConfig.customShader.enablePackedFoveation != driverConfigOld.customShader.enablePackedFoveation;
+				reloadShaders |= driverConfig.customShader.packedFoveationDataThreshold != driverConfigOld.customShader.packedFoveationDataThreshold;
+				reloadShaders |= driverConfig.customShader.packedFoveationDisableForInvalidData != driverConfigOld.customShader.packedFoveationDisableForInvalidData;
+				reloadShaders |= driverConfig.customShader.packedFoveationFovX != driverConfigOld.customShader.packedFoveationFovX;
+				reloadShaders |= driverConfig.customShader.packedFoveationFovY != driverConfigOld.customShader.packedFoveationFovY;
+				reloadShaders |= driverConfig.customShader.packedFoveationCenterSizeX != driverConfigOld.customShader.packedFoveationCenterSizeX;
+				reloadShaders |= driverConfig.customShader.packedFoveationCenterSizeY != driverConfigOld.customShader.packedFoveationCenterSizeY;
+				reloadShaders |= driverConfig.customShader.packedFoveationCentered != driverConfigOld.customShader.packedFoveationCentered;
+				reloadShaders |= driverConfig.customShader.packedFoveationGridCount != driverConfigOld.customShader.packedFoveationGridCount;
+				reloadShaders |= driverConfig.customShader.packedFoveationCellPadding != driverConfigOld.customShader.packedFoveationCellPadding;
+				reloadShaders |= driverConfig.customShader.packedFoveationFoveaPadding != driverConfigOld.customShader.packedFoveationFoveaPadding;
+				reloadShaders |= driverConfig.customShader.packedFoveationFoveaTransition != driverConfigOld.customShader.packedFoveationFoveaTransition;
 				if(driverConfig.customShader.srgbColorCorrectionMatrix.size() == 9 && driverConfigOld.customShader.srgbColorCorrectionMatrix.size() == 9){
 					for(int i = 0; i < 9; i++){
 						reloadShaders |= driverConfig.customShader.srgbColorCorrectionMatrix[i] != driverConfigOld.customShader.srgbColorCorrectionMatrix[i];

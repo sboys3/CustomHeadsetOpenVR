@@ -13,6 +13,11 @@
 #endif
 
 void DriverLogString( const char *buf ){
+	#ifdef DRIVER_LOG_USE_STDOUT
+	// standalone build without OpenVR, write straight to stdout
+	printf( "%s\n", buf );
+	fflush( stdout );
+	#else
 	if(vr::VRDriverContext() != nullptr){
 		vr::VRDriverLog()->Log( buf );
 	}else{
@@ -22,6 +27,7 @@ void DriverLogString( const char *buf ){
 		OutputDebugStringA( "\n" );
 		#endif
 	}
+	#endif
 }
 
 static void DriverLogVarArgs( const char *pMsgFormat, va_list args )

@@ -10,12 +10,29 @@
 
 #include <DirectXMath.h>
 #include <memory>
+#include <mutex>
 #include <shared_mutex>
+#include <string>
 
 using namespace DirectX;
 
 // Matches driver_aapvr.
 static constexpr uint64_t k_UniverseId = 30;
+
+// The PVR hand skeleton layout reported by pvr_getHandTrackingSkeletalData (32 bones):
+//   0     root (reported with garbage data, never used)
+//   1     wrist
+//   2-5   thumb (metacarpal, proximal, intermediate, distal)
+//   6-10  index (metacarpal, proximal, intermediate, distal, tip)
+//   11-15 middle
+//   16-20 ring
+//   21-25 pinky
+//   26    palm (no OpenVR counterpart)
+//   27-31 aux (thumb, index, middle, ring, pinky)
+
+// -----------------------------------------------------------------------------
+// Legacy bone transform computation (gated behind pimaxLegacyHandTrackingInput)
+// -----------------------------------------------------------------------------
 
 // The mapping from the OpenVR hand skeleton (31 bones) to the PVR hand skeleton (32 bones).
 // The PVR root bone (0) is reported with garbage data, so it is not used.
@@ -64,7 +81,7 @@ static vr::VRBoneTransform_t MakeBoneTransform(const pvrPosef& parent, const pvr
 	return transform;
 }
 
-static void ComputeBoneTransforms(const pvrSkeletalData& skeletalData, vr::VRBoneTransform_t* outTransforms) {
+static void ComputeBoneTransformsLegacy(const pvrSkeletalData& skeletalData, vr::VRBoneTransform_t* outTransforms) {
 	FillIdentityTransforms(outTransforms);
 	for (uint32_t bone = 2; bone < 31; bone++) {
 		outTransforms[bone] = MakeBoneTransform(
@@ -72,6 +89,172 @@ static void ComputeBoneTransforms(const pvrSkeletalData& skeletalData, vr::VRBon
 			skeletalData.boneTransforms[openvrToPvrBone[bone]]);
 	}
 }
+
+// -----------------------------------------------------------------------------
+// Fixed bone transform computation
+// -----------------------------------------------------------------------------
+//
+// The PVR and SteamVR reference skeletons use different local axes for the same bones: PVR bones
+// point along local -Z and hinge about local -X, while reference bones point along +X and hinge
+// about +Z. Each bone's local transform is therefore rebased by a per-hand basis change K:
+//
+//     L_ref = K * L_pvr * inverse(K)
+//
+// K differs per hand because the reference skeleton is mirrored:
+//   left   180 deg about (1, 0, -1) / sqrt(2)
+//   right   90 deg about +Y
+//
+// DirectXMath uses row vectors (v' = v * M), so a bone's local transform is
+//
+//     local_bone = world_bone * inverse(world_parent)
+//
+// The legacy path uses the reverse (column-vector) order and omits K, which produces wildly wrong
+// bone offsets and twisted fingers. The wrist is not rebased by K; it has its own basis change W,
+// described with the wrist constants below. The root stays the identity, and the PVR root bone (0)
+// reports placeholder data and must not be read.
+
+// The mapping from the OpenVR hand skeleton (31 bones) to the PVR hand skeleton (32 bones).
+// The OpenVR bones 0-25 (root, wrist, and the five fingers including tips) map directly to the
+// PVR bones 0-25. The PVR palm bone (26) has no OpenVR counterpart, and the PVR auxiliary bones
+// (27-31) report placeholder data, so the OpenVR auxiliary bones (26-30) have no source and are
+// left as the identity transform.
+static const uint32_t openvrToPvrBoneFixed[31] = {
+	0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
+	16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 27, 28, 29, 30, 31
+};
+
+// The parent of each OpenVR bone as an OpenVR bone index. This matches the hierarchy of the
+// SteamVR reference skeleton, where the wrist is a child of the root and each finger metacarpal is
+// a direct child of the wrist. The root bone is its own parent.
+static const uint32_t openvrParentBone[31] = {
+	0, 0, 1, 2, 3, 4, 1, 6, 7, 8, 9, 1, 11, 12, 13, 14,
+	1, 16, 17, 18, 19, 1, 21, 22, 23, 24, 1, 1, 1, 1, 1
+};
+
+// The first and last OpenVR bone that carry usable PVR data. Everything outside this range, which is
+// the root, the wrist and the five auxiliary bones, stays as the identity transform.
+static constexpr uint32_t k_FirstComputedBone = 2;
+static constexpr uint32_t k_LastComputedBone = 25;
+
+// The bone frame basis change K, per hand, as quaternions (axis * sin(angle/2), cos(angle/2)).
+//
+//   left   a half turn about (1, 0, -1) / sqrt(2):  +X_ref -> -Z_pvr, +Y_ref -> -Y_pvr, +Z_ref -> -X_pvr
+//   right  a quarter turn about +Y:                 +X_ref -> +Z_pvr, +Y_ref -> +Y_pvr, +Z_ref -> -X_pvr
+static const XMVECTOR kBoneFrameBasisChangeLeft = XMVectorSet(0.70710678118654752f, 0.0f, -0.70710678118654752f, 0.0f);
+static const XMVECTOR kBoneFrameBasisChangeRight = XMVectorSet(0.0f, 0.70710678118654752f, 0.0f, -0.70710678118654752f);
+
+// -----------------------------------------------------------------------------
+// The wrist frame, which is a separate convention from the bone frames
+// -----------------------------------------------------------------------------
+//
+// K rebases the axes inside each bone but says nothing about the wrist's own frame, which also
+// differs between the PVR and reference rigs. The wrist bone is rotated by W:
+//
+//   left   180 deg about (1, 1, 0) / sqrt(2):  +X_ref -> +Y_pvr, +Y_ref -> +X_pvr, +Z_ref -> -Z_pvr
+//   right  180 deg about (1,-1, 0) / sqrt(2):  +X_ref -> -Y_pvr, +Y_ref -> -X_pvr, +Z_ref -> -Z_pvr
+//
+// Each metacarpal compensates with transpose(W) on its parent side, so W only corrects the wrist
+// bone's own orientation and does not move the fingers.
+static const XMVECTOR kWristFrameBasisChangeLeft = XMVectorSet(0.70710678118654752f, 0.70710678118654752f, 0.0f, 0.0f);
+static const XMVECTOR kWristFrameBasisChangeRight = XMVectorSet(0.70710678118654752f, -0.70710678118654752f, 0.0f, 0.0f);
+
+// Converts a PVR pose to a DirectXMath matrix.
+// DirectXMath uses row vectors, so a transform is applied as v' = v * M and a product A * B means
+// "apply A, then B". A pose rotates the local space and then translates it, so it is
+// Rotation * Translation. (The legacy path used Translation * Rotation, which rotates the position
+// by the bone's own orientation instead of the parent's, so the bone offsets point in the wrong
+// direction.)
+static XMMATRIX PoseToMatrix(const pvrPosef& pose) {
+	return XMMatrixRotationQuaternion(XMVectorSet(pose.Orientation.x, pose.Orientation.y, pose.Orientation.z, pose.Orientation.w)) *
+		XMMatrixTranslation(pose.Position.x, pose.Position.y, pose.Position.z);
+}
+
+// A bone's pose relative to the wrist, still in the PVR bone frames.
+//
+// The bones are reported in the same tracking space as the headset and the device pose is set to the
+// wrist pose, so the space SteamVR poses the skeleton in is the wrist space. Row vectors: a world
+// pose is its local transform followed by its parent's, so the pose relative to the wrist is
+// world * inverse(wrist).
+static XMMATRIX WristRelativePose(const pvrPosef& wrist, const pvrPosef& bone) {
+	return XMMatrixMultiply(PoseToMatrix(bone), XMMatrixInverse(nullptr, PoseToMatrix(wrist)));
+}
+
+static void ComputeBoneTransforms(const pvrSkeletalData& skeletalData, bool isLeft, vr::VRBoneTransform_t* outTransforms) {
+	FillIdentityTransforms(outTransforms);
+
+	const pvrPosef& wrist = skeletalData.boneTransforms[1];
+
+	const XMMATRIX basisChange = XMMatrixRotationQuaternion(
+		isLeft ? kBoneFrameBasisChangeLeft : kBoneFrameBasisChangeRight);
+	// K is a pure rotation, so its inverse is its transpose.
+	const XMMATRIX basisChangeInverse = XMMatrixTranspose(basisChange);
+
+	const XMMATRIX wristChange = XMMatrixRotationQuaternion(
+		isLeft ? kWristFrameBasisChangeLeft : kWristFrameBasisChangeRight);
+	const XMMATRIX wristChangeInverse = XMMatrixTranspose(wristChange);
+
+	// The wrist bone's parent is the root, which is the identity, so its local transform is exactly
+	// the rotation from the reference rig's wrist frame into the device frame. The reference rig's
+	// wrist node carries no meaningful translation, so this is a pure rotation.
+	{
+		XMVECTOR wristPosition, wristOrientation, wristScale;
+		XMMatrixDecompose(&wristScale, &wristOrientation, &wristPosition, wristChange);
+
+		vr::VRBoneTransform_t& transform = outTransforms[1];
+		transform.position = { 0.0f, 0.0f, 0.0f, 1.0f };
+		transform.orientation.x = XMVectorGetX(wristOrientation);
+		transform.orientation.y = XMVectorGetY(wristOrientation);
+		transform.orientation.z = XMVectorGetZ(wristOrientation);
+		transform.orientation.w = XMVectorGetW(wristOrientation);
+	}
+
+	for (uint32_t bone = k_FirstComputedBone; bone <= k_LastComputedBone; bone++) {
+		const uint32_t parent = openvrParentBone[bone];
+
+		const XMMATRIX bonePose = WristRelativePose(wrist, skeletalData.boneTransforms[openvrToPvrBoneFixed[bone]]);
+
+		// The metacarpals hang directly off the wrist, which is rebased by W rather than by K, so
+		// the parent side correction differs for them.
+		const bool parentIsWrist = parent == 1;
+		XMMATRIX localMatrix;
+		if (parentIsWrist) {
+			localMatrix = bonePose;
+		} else {
+			const XMMATRIX parentPose = WristRelativePose(wrist, skeletalData.boneTransforms[openvrToPvrBoneFixed[parent]]);
+			localMatrix = XMMatrixMultiply(bonePose, XMMatrixInverse(nullptr, parentPose));
+		}
+
+		// L_ref = K * L_pvr * inverse(K), with the inverse(K) dropped for a metacarpal because the
+		// wrist is not rebased by K. K has no translation, so this rotates each bone's axes without
+		// moving it, and the world position of every bone is preserved exactly.
+		localMatrix = XMMatrixMultiply(basisChange, localMatrix);
+		if (parentIsWrist) {
+			// The parent is now the rebased wrist bone rather than the bare device frame, so undo its
+			// W on the right. The metacarpal's world pose stays exactly K * P_pvr and the fingers do
+			// not move; only the frame they are expressed against changes.
+			localMatrix = XMMatrixMultiply(localMatrix, wristChangeInverse);
+		} else {
+			localMatrix = XMMatrixMultiply(localMatrix, basisChangeInverse);
+		}
+
+		XMVECTOR position, orientation, scale;
+		XMMatrixDecompose(&scale, &orientation, &position, localMatrix);
+
+		vr::VRBoneTransform_t& transform = outTransforms[bone];
+		transform.position.v[0] = XMVectorGetX(position);
+		transform.position.v[1] = XMVectorGetY(position);
+		transform.position.v[2] = XMVectorGetZ(position);
+		transform.position.v[3] = 1.0f;
+		transform.orientation.x = XMVectorGetX(orientation);
+		transform.orientation.y = XMVectorGetY(orientation);
+		transform.orientation.z = XMVectorGetZ(orientation);
+		transform.orientation.w = XMVectorGetW(orientation);
+	}
+}
+
+// -----------------------------------------------------------------------------
+// Hand driver
+// -----------------------------------------------------------------------------
 
 // A driver for a hand that is tracked by a Pimax headset.
 class PimaxHandDriver : public vr::ITrackedDeviceServerDriver {
@@ -102,7 +285,17 @@ public:
 
 		vr::VRProperties()->SetStringProperty(
 			container, vr::Prop_InputProfilePath_String, "{vrlink}/input/svl_hand_interaction_augmented_input_profile.json");
-
+		
+		std::string iconPath = "{vrlink}/icons/" + std::string(isLeft ? "left" : "right") + "_handtracking";
+		vr::VRProperties()->SetStringProperty(container, vr::Prop_NamedIconPathDeviceOff_String, (iconPath + "_off.png").c_str());
+		vr::VRProperties()->SetStringProperty(container, vr::Prop_NamedIconPathDeviceSearching_String, (iconPath + "_searching.gif").c_str());
+		vr::VRProperties()->SetStringProperty(container, vr::Prop_NamedIconPathDeviceSearchingAlert_String, (iconPath + "_searching_alert.gif").c_str());
+		vr::VRProperties()->SetStringProperty(container, vr::Prop_NamedIconPathDeviceReady_String, (iconPath + "_ready.png").c_str());
+		vr::VRProperties()->SetStringProperty(container, vr::Prop_NamedIconPathDeviceReadyAlert_String, (iconPath + "_ready_alert.png").c_str());
+		vr::VRProperties()->SetStringProperty(container, vr::Prop_NamedIconPathDeviceNotReady_String, (iconPath + "_error.png").c_str());
+		vr::VRProperties()->SetStringProperty(container, vr::Prop_NamedIconPathDeviceStandby_String, (iconPath + "_standby.png").c_str());
+		vr::VRProperties()->SetStringProperty(container, vr::Prop_NamedIconPathDeviceStandbyAlert_String, (iconPath + "_standby_alert.png").c_str());
+		
 		// Deprioritize these devices so that real controllers are selected for the hand assignment.
 		vr::VRProperties()->SetInt32Property(container, vr::Prop_ControllerHandSelectionPriority_Int32, -1);
 
@@ -179,8 +372,15 @@ public:
 			pose.poseIsValid = true;
 			pose.result = vr::TrackingResult_Running_OK;
 
+			// The legacy conversion is kept for testing and is selected with pimaxLegacyHandTrackingInput.
+			const bool useLegacy = PimaxCommon::GetHeadsetConfig().pimaxLegacyHandTrackingInput;
+
 			vr::VRBoneTransform_t transforms[31];
-			ComputeBoneTransforms(skeletalData, transforms);
+			if (useLegacy) {
+				ComputeBoneTransformsLegacy(skeletalData, transforms);
+			} else {
+				ComputeBoneTransforms(skeletalData, role == vr::TrackedControllerRole_LeftHand, transforms);
+			}
 			UpdateSkeleton(transforms);
 		}
 
