@@ -372,7 +372,7 @@
     <div class="title">
         <span i18n>Fovea Transition Width</span>
         <app-field-tip i18n-info
-            info="What percent of the foveated region is blended with the background to create a smooth transition. Higher values produce a softer edge at the cost of a larger blended area with a slight performance cost. 0 disables the transition and results in a hard edge." />
+            info="What percent of the foveated region is blended with the background to create a smooth transition for packed foveation. Higher values produce a softer edge at the cost of a larger blended area with a slight performance cost. 0 disables the transition and results in a hard edge." />
         <app-reset-button [canReset]="settings.customShader.packedFoveationFoveaTransition!=defaults.customShader.packedFoveationFoveaTransition"
             (resetClick)="nested('customShader').resetOption('packedFoveationFoveaTransition')"></app-reset-button>
     </div>
@@ -392,11 +392,6 @@
         </mat-panel-description>
     </mat-expansion-panel-header>
     <div class="field">
-        <div class="note small-warning">
-            <mat-icon class="warn-color" style="vertical-align: middle;">warning</mat-icon><span i18n>These values must exactly match the packed foveation configuration used by the application. If they do not match, the image will be severely distorted.</span>
-        </div>
-    </div>
-    <div class="field">
         <div class="title">
             <span i18n>Packed Foveation Data Threshold</span>
             <app-field-tip i18n-info
@@ -411,6 +406,11 @@
                 <input matSliderThumb [(ngModel)]="settings.customShader.packedFoveationDataThreshold"
                     (ngModelChange)="saveConfigSettings()">
             </mat-slider>
+        </div>
+    </div>
+    <div class="field">
+        <div class="note small-warning">
+            <mat-icon class="warn-color" style="vertical-align: middle;">warning</mat-icon><span i18n>These values must exactly match the packed foveation configuration used by the application. If they do not match, the image will be severely distorted.</span>
         </div>
     </div>
     <div class="field">
@@ -430,7 +430,7 @@
         <div class="title">
             <span i18n>Packed Foveation FOV X</span>
             <app-field-tip i18n-info
-                info="Horizontal field of view of the foveation camera in degrees. This controls how much of the scene is visible in the foveated region." />
+                info="Horizontal field of view of the foveation camera in degrees. This controls how much of the scene is visible in the foveated region. This must match the application settings." />
             <app-reset-button [canReset]="settings.customShader.packedFoveationFovX!=defaults.customShader.packedFoveationFovX"
                 (resetClick)="nested('customShader').resetOption('packedFoveationFovX')"></app-reset-button>
         </div>
@@ -447,7 +447,7 @@
         <div class="title">
             <span i18n>Packed Foveation FOV Y</span>
             <app-field-tip i18n-info
-                info="Vertical field of view of the foveation camera in degrees. This controls how much of the scene is visible in the foveated region." />
+                info="Vertical field of view of the foveation camera in degrees. This controls how much of the scene is visible in the foveated region. This must match the application settings." />
             <app-reset-button [canReset]="settings.customShader.packedFoveationFovY!=defaults.customShader.packedFoveationFovY"
                 (resetClick)="nested('customShader').resetOption('packedFoveationFovY')"></app-reset-button>
         </div>
@@ -464,7 +464,7 @@
         <div class="title">
             <span i18n>Packed Foveation Center Size X</span>
             <app-field-tip i18n-info
-                info="X size of the foveation center region (0-1). This controls the horizontal size of the high-resolution foveated region. Larger values allow for a higher resolution foveated region when using smaller overall buffer sizes at the expense of the peripheral quality." />
+                info="X size of the foveation center region (0-1). This controls the horizontal size of the high-resolution foveated region. Larger values allow for a higher resolution foveated region when using smaller overall buffer sizes at the expense of the peripheral quality. This must match the application settings." />
             <app-reset-button [canReset]="settings.customShader.packedFoveationCenterSizeX!=defaults.customShader.packedFoveationCenterSizeX"
                 (resetClick)="nested('customShader').resetOption('packedFoveationCenterSizeX')"></app-reset-button>
         </div>
@@ -481,7 +481,7 @@
         <div class="title">
             <span i18n>Packed Foveation Center Size Y</span>
             <app-field-tip i18n-info
-                info="Y size of the foveation center region (0-1). This controls the vertical size of the high-resolution foveated region. Larger values allow for a higher resolution foveated region when using smaller overall buffer sizes at the expense of the peripheral quality." />
+                info="Y size of the foveation center region (0-1). This controls the vertical size of the high-resolution foveated region. Larger values allow for a higher resolution foveated region when using smaller overall buffer sizes at the expense of the peripheral quality. This must match the application settings." />
             <app-reset-button [canReset]="settings.customShader.packedFoveationCenterSizeY!=defaults.customShader.packedFoveationCenterSizeY"
                 (resetClick)="nested('customShader').resetOption('packedFoveationCenterSizeY')"></app-reset-button>
         </div>
