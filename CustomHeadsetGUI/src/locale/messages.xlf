@@ -65,9 +65,6 @@
       <trans-unit id="9187855490716817910" datatype="html">
         <source>Disable</source>
       </trans-unit>
-      <trans-unit id="1963136290621768454" datatype="html">
-        <source>Resolution</source>
-      </trans-unit>
       <trans-unit id="1624999947532228823" datatype="html">
         <source>Distortion Zoom</source>
       </trans-unit>
@@ -1149,6 +1146,129 @@
       </trans-unit>
       <trans-unit id="7560263274597423690" datatype="html">
         <source>Rendered IPD</source>
+      </trans-unit>
+      <trans-unit id="1129643155302004798" datatype="html">
+        <source>Advanced Packed Foveation Settings</source>
+      </trans-unit>
+      <trans-unit id="1440001227296837038" datatype="html">
+        <source>Multiplies the width of the 100% render resolution reported to SteamVR. This only applies to headsets that are not fully handled by this driver. NOTE: This has the possibility cause incompatibilities in future SteamVR updates.</source>
+      </trans-unit>
+      <trans-unit id="1450455640664501746" datatype="html">
+        <source>These settings only apply to SteamVR headset that are not run by this driver.</source>
+      </trans-unit>
+      <trans-unit id="1501809069881872480" datatype="html">
+        <source>Enable using the cameras on SLAM headsets for hand tracking in SteamVR. Hand tracking also has to be enabled in Pimax Play.</source>
+      </trans-unit>
+      <trans-unit id="1536378874255185545" datatype="html">
+        <source>Packed Foveation FOV X</source>
+      </trans-unit>
+      <trans-unit id="163451275662446602" datatype="html">
+        <source>Packed Foveation Grid Count</source>
+      </trans-unit>
+      <trans-unit id="2070189089595247256" datatype="html">
+        <source>Fovea Transition Width</source>
+      </trans-unit>
+      <trans-unit id="247424028129513308" datatype="html">
+        <source>Packed Foveation Center Size X</source>
+      </trans-unit>
+      <trans-unit id="2484245964356953452" datatype="html">
+        <source>Packed Foveation Cell Padding</source>
+      </trans-unit>
+      <trans-unit id="264765402333770534" datatype="html">
+        <source>Multiplies the height of the 100% render resolution reported to SteamVR.This only applies to headsets that are not fully handled by this driver. NOTE: This has the possibility cause incompatibilities in future SteamVR updates.</source>
+      </trans-unit>
+      <trans-unit id="2802017917998623895" datatype="html">
+        <source>Packed Foveation FOV Y</source>
+      </trans-unit>
+      <trans-unit id="2980288755973865035" datatype="html">
+        <source>Packed Foveation Data Threshold</source>
+      </trans-unit>
+      <trans-unit id="3151479325198440707" datatype="html">
+        <source>Enables packed foveation Which packs a high resolution foveated image into the buffer between the game and SteamVR. This is a custom non-standard foveation format. This requires the application to pack eye tracking data into the scene texture.</source>
+      </trans-unit>
+      <trans-unit id="3435817745523603797" datatype="html">
+        <source>THIS IS NOT STANDARD FOVEATION!!! If what you are using does not specifically specify *packed foveation*, you should not have this enabled. Enabling it will break the image in all other applications. Packed foveation only works with applications that have packed foveation enabled. Make sure to disable this after you are finished using packed foveation. If you are looking for standard foveation, install the Quad Views Foveated OpenXR layer or enable foveation in the application you are using and leave this disabled. Are you sure you want to enable it?</source>
+      </trans-unit>
+      <trans-unit id="3571439417441171011" datatype="html">
+        <source>Percentage of the image width that the filter is applied to. Values below 100 crop the filtered region to that size in the center of the image. This can increase performance by restricting intensive filters to only part of the image.</source>
+      </trans-unit>
+      <trans-unit id="3684679486761664240" datatype="html">
+        <source>Percentage of the image height that the filter is applied to. Values below 100 crop the filtered region to that size in the center of the screen. This can increase performance by restricting intensive filters to only part of the image.</source>
+      </trans-unit>
+      <trans-unit id="3923670621734018521" datatype="html">
+        <source>What percent of the foveated region is blended with the background to create a smooth transition for packed foveation. Higher values produce a softer edge at the cost of a larger blended area with a slight performance cost. 0 disables the transition and results in a hard edge.</source>
+      </trans-unit>
+      <trans-unit id="7008644837782408275" datatype="html">
+        <source>X size of the foveation center region (0-1). This controls the horizontal size of the high-resolution foveated region. Larger values allow for a higher resolution foveated region when using smaller overall buffer sizes at the expense of the peripheral quality. This must match the application settings.</source>
+      </trans-unit>
+      <trans-unit id="4169096187798705760" datatype="html">
+        <source>When enabled, packed foveation is disabled on the SteamVR side if the packed data is invalid. This will occasionally result in flickers and should not be used as a substitute for turning off packed foveation when it is not in use.</source>
+      </trans-unit>
+      <trans-unit id="4492026838977491634" datatype="html">
+        <source>Disable for Invalid Data</source>
+      </trans-unit>
+      <trans-unit id="4499845839339615202" datatype="html">
+        <source>Multiply 100% Height</source>
+      </trans-unit>
+      <trans-unit id="4989784776189970977" datatype="html">
+        <source>Side length of the background grid. The image is sliced into this many cells per side, so 8 gives an 8x8 grid of 64 cells. More cells spread the background resolution over more independently packed squares. This must match the application settings.</source>
+      </trans-unit>
+      <trans-unit id="5235466943472768106" datatype="html">
+        <source>How much the fovea region is padded by when the application packs the image. This prevents the fovea region from reading information from surrounding cells on the boundaries. This must match the application settings.</source>
+      </trans-unit>
+      <trans-unit id="5250785079949007860" datatype="html">
+        <source>Enable Pimax Hand Tracking</source>
+      </trans-unit>
+      <trans-unit id="5323551464332342968" datatype="html">
+        <source>This can be varied to combat effects that post processing has on the data. It is the threshold for determining if a packed data channel is a 1 or 0.</source>
+      </trans-unit>
+      <trans-unit id="5406540029502984953" datatype="html">
+        <source>Filter Vertical Percentage</source>
+      </trans-unit>
+      <trans-unit id="5494386100742939841" datatype="html">
+        <source>Filter Horizontal Percentage</source>
+      </trans-unit>
+      <trans-unit id="199014816825577595" datatype="html">
+        <source>Y size of the foveation center region (0-1). This controls the vertical size of the high-resolution foveated region. Larger values allow for a higher resolution foveated region when using smaller overall buffer sizes at the expense of the peripheral quality. This must match the application settings.</source>
+      </trans-unit>
+      <trans-unit id="6125034805377234724" datatype="html">
+        <source>If the foveated region is located at the center of the buffer. Centering the foveation results in better compatibility with the VRC UI. This must match the application settings.</source>
+      </trans-unit>
+      <trans-unit id="6177649255189709703" datatype="html">
+        <source>These values must exactly match the packed foveation configuration used by the application. If they do not match, the image will be severely distorted.</source>
+      </trans-unit>
+      <trans-unit id="6196631034926496054" datatype="html">
+        <source>Display Resolution</source>
+      </trans-unit>
+      <trans-unit id="6492098800605094060" datatype="html">
+        <source>Enable Packed Foveation</source>
+      </trans-unit>
+      <trans-unit id="6789277040419072219" datatype="html">
+        <source>Don&apos;t show this again</source>
+      </trans-unit>
+      <trans-unit id="7037492576276458729" datatype="html">
+        <source>How much each packed cell is padded by when the application packs the image. This prevents the output from reading information from surrounding cells on the boundaries. This must match the application settings.</source>
+      </trans-unit>
+      <trans-unit id="7151317061152105764" datatype="html">
+        <source>Centered Fovea</source>
+      </trans-unit>
+      <trans-unit id="7622786956277781847" datatype="html">
+        <source>Multiply 100% Width</source>
+      </trans-unit>
+      <trans-unit id="7737373917001107811" datatype="html">
+        <source>Other Headset Settings</source>
+      </trans-unit>
+      <trans-unit id="7828122173951522706" datatype="html">
+        <source>Packed Foveation Fovea Padding</source>
+      </trans-unit>
+      <trans-unit id="8341738987632890623" datatype="html">
+        <source>Packed Foveation Center Size Y</source>
+      </trans-unit>
+      <trans-unit id="2876406785295032123" datatype="html">
+        <source>Vertical field of view of the foveation camera in degrees. This controls how much of the scene is visible in the foveated region. This must match the application settings.</source>
+      </trans-unit>
+      <trans-unit id="4247086702266034091" datatype="html">
+        <source>Horizontal field of view of the foveation camera in degrees. This controls how much of the scene is visible in the foveated region. This must match the application settings.</source>
       </trans-unit>
     </body>
   </file>

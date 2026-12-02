@@ -102,10 +102,6 @@
         <source>Advanced Mode</source>
         <target state="translated">進階模式</target>
       </trans-unit>
-      <trans-unit id="1963136290621768454" datatype="html">
-        <source>Resolution</source>
-        <target state="translated">解析度</target>
-      </trans-unit>
       <trans-unit id="648306878592239743" datatype="html">
         <source>Reset to default</source>
         <target state="translated">重設為預設值</target>
@@ -1533,6 +1529,170 @@
       <trans-unit id="7560263274597423690" datatype="html">
         <source>Rendered IPD</source>
         <target state="translated">渲染IPD</target>
+      </trans-unit>
+      <trans-unit id="6789277040419072219" datatype="html">
+        <source>Don&apos;t show this again</source>
+        <target state="translated">今後不再顯示此訊息</target>
+      </trans-unit>
+      <trans-unit id="5494386100742939841" datatype="html">
+        <source>Filter Horizontal Percentage</source>
+        <target state="translated">過濾器水平百分比</target>
+      </trans-unit>
+      <trans-unit id="3571439417441171011" datatype="html">
+        <source>Percentage of the image width that the filter is applied to. Values below 100 crop the filtered region to that size in the center of the image. This can increase performance by restricting intensive filters to only part of the image.</source>
+        <target state="translated">套用過濾器的影像寬度百分比。低於 100 的值會將過濾區域裁切為該大小並置於影像中央。這可以透過將耗資源的過濾器限制在影像的局部區域來提升效能。</target>
+      </trans-unit>
+      <trans-unit id="5406540029502984953" datatype="html">
+        <source>Filter Vertical Percentage</source>
+        <target state="translated">過濾器垂直百分比</target>
+      </trans-unit>
+      <trans-unit id="3684679486761664240" datatype="html">
+        <source>Percentage of the image height that the filter is applied to. Values below 100 crop the filtered region to that size in the center of the screen. This can increase performance by restricting intensive filters to only part of the image.</source>
+        <target state="translated">套用過濾器的影像高度百分比。低於 100 的值會將過濾區域裁切為該大小並置於螢幕中央。這可以透過將耗資源的過濾器限制在影像的局部區域來提升效能。</target>
+      </trans-unit>
+      <trans-unit id="6492098800605094060" datatype="html">
+        <source>Enable Packed Foveation</source>
+        <target state="translated">啟用打包注視點渲染</target>
+      </trans-unit>
+      <trans-unit id="3151479325198440707" datatype="html">
+        <source>Enables packed foveation Which packs a high resolution foveated image into the buffer between the game and SteamVR. This is a custom non-standard foveation format. This requires the application to pack eye tracking data into the scene texture.</source>
+        <target state="translated">啟用打包注視點渲染，將高解析度的注視點渲染影像打包進遊戲與 SteamVR 之間的緩衝區。這是一種自訂的非標準注視點渲染格式。這需要應用程式將眼球追蹤資料打包進場景紋理中。</target>
+      </trans-unit>
+      <trans-unit id="4492026838977491634" datatype="html">
+        <source>Disable for Invalid Data</source>
+        <target state="translated">資料無效時停用</target>
+      </trans-unit>
+      <trans-unit id="4169096187798705760" datatype="html">
+        <source>When enabled, packed foveation is disabled on the SteamVR side if the packed data is invalid. This will occasionally result in flickers and should not be used as a substitute for turning off packed foveation when it is not in use.</source>
+        <target state="translated">啟用後，如果打包的資料無效，將在 SteamVR 端停用打包注視點渲染。這偶爾會導致畫面閃爍，不應作為在不使用時關閉打包注視點渲染的替代方法。</target>
+      </trans-unit>
+      <trans-unit id="2070189089595247256" datatype="html">
+        <source>Fovea Transition Width</source>
+        <target state="translated">中央凹過渡寬度</target>
+      </trans-unit>
+      <trans-unit id="3923670621734018521" datatype="html">
+        <source>What percent of the foveated region is blended with the background to create a smooth transition for packed foveation. Higher values produce a softer edge at the cost of a larger blended area with a slight performance cost. 0 disables the transition and results in a hard edge.</source>
+        <target state="translated">在打包注視點渲染中，注視點區域與背景混合以創造平滑過渡的百分比。較高的值會產生較柔和的邊緣，但混合區域更大，並帶來輕微的效能損耗。設為 0 會停用過渡，產生硬邊。</target>
+      </trans-unit>
+      <trans-unit id="1129643155302004798" datatype="html">
+        <source>Advanced Packed Foveation Settings</source>
+        <target state="translated">進階打包注視點渲染設定</target>
+      </trans-unit>
+      <trans-unit id="6177649255189709703" datatype="html">
+        <source>These values must exactly match the packed foveation configuration used by the application. If they do not match, the image will be severely distorted.</source>
+        <target state="translated">這些值必須與應用程式使用的打包注視點渲染設定完全一致。如果不一致，影像將嚴重失真。</target>
+      </trans-unit>
+      <trans-unit id="2980288755973865035" datatype="html">
+        <source>Packed Foveation Data Threshold</source>
+        <target state="translated">打包注視點渲染資料閾值</target>
+      </trans-unit>
+      <trans-unit id="5323551464332342968" datatype="html">
+        <source>This can be varied to combat effects that post processing has on the data. It is the threshold for determining if a packed data channel is a 1 or 0.</source>
+        <target state="translated">可調整此值以對抗後處理對資料造成的影響。這是判斷打包資料通道為 1 或 0 的閾值。</target>
+      </trans-unit>
+      <trans-unit id="7151317061152105764" datatype="html">
+        <source>Centered Fovea</source>
+        <target state="translated">中央凹置中</target>
+      </trans-unit>
+      <trans-unit id="6125034805377234724" datatype="html">
+        <source>If the foveated region is located at the center of the buffer. Centering the foveation results in better compatibility with the VRC UI. This must match the application settings.</source>
+        <target state="translated">注視點區域是否位於緩衝區中央。將注視點渲染置中可提升與 VRC UI 的相容性。這必須與應用程式設定一致。</target>
+      </trans-unit>
+      <trans-unit id="1536378874255185545" datatype="html">
+        <source>Packed Foveation FOV X</source>
+        <target state="translated">打包注視點渲染 FOV X</target>
+      </trans-unit>
+      <trans-unit id="2802017917998623895" datatype="html">
+        <source>Packed Foveation FOV Y</source>
+        <target state="translated">打包注視點渲染 FOV Y</target>
+      </trans-unit>
+      <trans-unit id="247424028129513308" datatype="html">
+        <source>Packed Foveation Center Size X</source>
+        <target state="translated">打包注視點渲染中央大小 X</target>
+      </trans-unit>
+      <trans-unit id="7008644837782408275" datatype="html">
+        <source>X size of the foveation center region (0-1). This controls the horizontal size of the high-resolution foveated region. Larger values allow for a higher resolution foveated region when using smaller overall buffer sizes at the expense of the peripheral quality. This must match the application settings.</source>
+        <target state="translated">注視點渲染中央區域的 X 大小（0-1）。這控制高解析度注視點區域的水平大小。在整體緩衝區較小的情況下，較大的值允許更高解析度的注視點區域，但會犧牲周邊畫質。這必須與應用程式設定一致。</target>
+      </trans-unit>
+      <trans-unit id="8341738987632890623" datatype="html">
+        <source>Packed Foveation Center Size Y</source>
+        <target state="translated">打包注視點渲染中央大小 Y</target>
+      </trans-unit>
+      <trans-unit id="199014816825577595" datatype="html">
+        <source>Y size of the foveation center region (0-1). This controls the vertical size of the high-resolution foveated region. Larger values allow for a higher resolution foveated region when using smaller overall buffer sizes at the expense of the peripheral quality. This must match the application settings.</source>
+        <target state="translated">注視點渲染中央區域的 Y 大小（0-1）。這控制高解析度注視點區域的垂直大小。在整體緩衝區較小的情況下，較大的值允許更高解析度的注視點區域，但會犧牲周邊畫質。這必須與應用程式設定一致。</target>
+      </trans-unit>
+      <trans-unit id="163451275662446602" datatype="html">
+        <source>Packed Foveation Grid Count</source>
+        <target state="translated">打包注視點渲染網格數量</target>
+      </trans-unit>
+      <trans-unit id="4989784776189970977" datatype="html">
+        <source>Side length of the background grid. The image is sliced into this many cells per side, so 8 gives an 8x8 grid of 64 cells. More cells spread the background resolution over more independently packed squares. This must match the application settings.</source>
+        <target state="translated">背景網格的邊長。影像會被切成每邊這麼多的格數，例如 8 會產生 8x8 共 64 格的網格。較多的格數會將背景解析度分散到更多獨立打包的方塊中。這必須與應用程式設定一致。</target>
+      </trans-unit>
+      <trans-unit id="2484245964356953452" datatype="html">
+        <source>Packed Foveation Cell Padding</source>
+        <target state="translated">打包注視點渲染格子邊距</target>
+      </trans-unit>
+      <trans-unit id="7037492576276458729" datatype="html">
+        <source>How much each packed cell is padded by when the application packs the image. This prevents the output from reading information from surrounding cells on the boundaries. This must match the application settings.</source>
+        <target state="translated">應用程式打包影像時，每個打包格子的擴充邊距。這可防止輸出在邊界處讀取周圍格子的資訊。這必須與應用程式設定一致。</target>
+      </trans-unit>
+      <trans-unit id="7828122173951522706" datatype="html">
+        <source>Packed Foveation Fovea Padding</source>
+        <target state="translated">打包注視點渲染中央凹邊距</target>
+      </trans-unit>
+      <trans-unit id="5235466943472768106" datatype="html">
+        <source>How much the fovea region is padded by when the application packs the image. This prevents the fovea region from reading information from surrounding cells on the boundaries. This must match the application settings.</source>
+        <target state="translated">應用程式打包影像時，中央凹區域的擴充邊距。這可防止中央凹區域在邊界處讀取周圍格子的資訊。這必須與應用程式設定一致。</target>
+      </trans-unit>
+      <trans-unit id="7737373917001107811" datatype="html">
+        <source>Other Headset Settings</source>
+        <target state="translated">其他 HMD 設定</target>
+      </trans-unit>
+      <trans-unit id="1450455640664501746" datatype="html">
+        <source>These settings only apply to SteamVR headset that are not run by this driver.</source>
+        <target state="translated">這些設定僅適用於並非由本驅動程式執行的 SteamVR HMD。</target>
+      </trans-unit>
+      <trans-unit id="7622786956277781847" datatype="html">
+        <source>Multiply 100% Width</source>
+        <target state="translated">100% 寬度倍數</target>
+      </trans-unit>
+      <trans-unit id="1440001227296837038" datatype="html">
+        <source>Multiplies the width of the 100% render resolution reported to SteamVR. This only applies to headsets that are not fully handled by this driver. NOTE: This has the possibility cause incompatibilities in future SteamVR updates.</source>
+        <target state="translated">將回報給 SteamVR 的 100% 渲染解析度寬度乘以該倍數。這僅適用於並非完全由本驅動程式處理的 HMD。注意：未來的 SteamVR 更新可能會因此產生不相容問題。</target>
+      </trans-unit>
+      <trans-unit id="4499845839339615202" datatype="html">
+        <source>Multiply 100% Height</source>
+        <target state="translated">100% 高度倍數</target>
+      </trans-unit>
+      <trans-unit id="264765402333770534" datatype="html">
+        <source>Multiplies the height of the 100% render resolution reported to SteamVR.This only applies to headsets that are not fully handled by this driver. NOTE: This has the possibility cause incompatibilities in future SteamVR updates.</source>
+        <target state="translated">將回報給 SteamVR 的 100% 渲染解析度高度乘以該倍數。這僅適用於並非完全由本驅動程式處理的 HMD。注意：未來的 SteamVR 更新可能會因此產生不相容問題。</target>
+      </trans-unit>
+      <trans-unit id="3435817745523603797" datatype="html">
+        <source>THIS IS NOT STANDARD FOVEATION!!! If what you are using does not specifically specify *packed foveation*, you should not have this enabled. Enabling it will break the image in all other applications. Packed foveation only works with applications that have packed foveation enabled. Make sure to disable this after you are finished using packed foveation. If you are looking for standard foveation, install the Quad Views Foveated OpenXR layer or enable foveation in the application you are using and leave this disabled. Are you sure you want to enable it?</source>
+        <target state="translated">這不是標準的注視點渲染！！！如果你使用的東西沒有明確標註 *打包注視點渲染*，你不應該啟用此選項。啟用它會破壞所有其他應用程式中的影像。打包注視點渲染只適用於啟用了打包注視點渲染的應用程式。使用完打包注視點渲染後，請務必停用此選項。如果你在尋找標準的注視點渲染，請安裝 Quad Views Foveated OpenXR 層，或在你使用的應用程式中啟用注視點渲染，並讓此選項保持停用。你確定要啟用嗎？</target>
+      </trans-unit>
+      <trans-unit id="6196631034926496054" datatype="html">
+        <source>Display Resolution</source>
+        <target state="translated">顯示解析度</target>
+      </trans-unit>
+      <trans-unit id="5250785079949007860" datatype="html">
+        <source>Enable Pimax Hand Tracking</source>
+        <target state="translated">啟用 Pimax 手部追蹤</target>
+      </trans-unit>
+      <trans-unit id="1501809069881872480" datatype="html">
+        <source>Enable using the cameras on SLAM headsets for hand tracking in SteamVR. Hand tracking also has to be enabled in Pimax Play.</source>
+        <target state="translated">啟用 SLAM HMD 上的攝影機以在 SteamVR 中進行手部追蹤。手部追蹤也必須在 Pimax Play 中啟用。</target>
+      </trans-unit>
+      <trans-unit id="4247086702266034091" datatype="html">
+        <source>Horizontal field of view of the foveation camera in degrees. This controls how much of the scene is visible in the foveated region. This must match the application settings.</source>
+        <target state="translated">注視點渲染攝影機的水平視野角度（度）。這控制注視點區域中可見的場景範圍。這必須與應用程式設定一致。</target>
+      </trans-unit>
+      <trans-unit id="2876406785295032123" datatype="html">
+        <source>Vertical field of view of the foveation camera in degrees. This controls how much of the scene is visible in the foveated region. This must match the application settings.</source>
+        <target state="translated">注視點渲染攝影機的垂直視野角度（度）。這控制注視點區域中可見的場景範圍。這必須與應用程式設定一致。</target>
       </trans-unit>
     </body>
   </file>

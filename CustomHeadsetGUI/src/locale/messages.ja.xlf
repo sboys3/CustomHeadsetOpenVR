@@ -102,10 +102,6 @@
         <source>Advanced Mode</source>
         <target state="translated">上級モード</target>
       </trans-unit>
-      <trans-unit id="1963136290621768454" datatype="html">
-        <source>Resolution</source>
-        <target state="translated">解像度</target>
-      </trans-unit>
       <trans-unit id="648306878592239743" datatype="html">
         <source>Reset to default</source>
         <target state="translated">デフォルトにリセット</target>
@@ -1533,6 +1529,170 @@
       <trans-unit id="7560263274597423690" datatype="html">
         <source>Rendered IPD</source>
         <target state="translated">レンダリングIPD</target>
+      </trans-unit>
+      <trans-unit id="6789277040419072219" datatype="html">
+        <source>Don&apos;t show this again</source>
+        <target state="translated">今後表示しない</target>
+      </trans-unit>
+      <trans-unit id="5494386100742939841" datatype="html">
+        <source>Filter Horizontal Percentage</source>
+        <target state="translated">フィルター横方向パーセンテージ</target>
+      </trans-unit>
+      <trans-unit id="3571439417441171011" datatype="html">
+        <source>Percentage of the image width that the filter is applied to. Values below 100 crop the filtered region to that size in the center of the image. This can increase performance by restricting intensive filters to only part of the image.</source>
+        <target state="translated">フィルターを適用する画像幅のパーセンテージ。100 未満の値の場合、フィルター適用領域がそのサイズに切り抜かれ、画像の中央に配置されます。負荷の高いフィルターを画像の一部のみに制限することで、パフォーマンスを向上させることができます。</target>
+      </trans-unit>
+      <trans-unit id="5406540029502984953" datatype="html">
+        <source>Filter Vertical Percentage</source>
+        <target state="translated">フィルター縦方向パーセンテージ</target>
+      </trans-unit>
+      <trans-unit id="3684679486761664240" datatype="html">
+        <source>Percentage of the image height that the filter is applied to. Values below 100 crop the filtered region to that size in the center of the screen. This can increase performance by restricting intensive filters to only part of the image.</source>
+        <target state="translated">フィルターを適用する画像高さのパーセンテージ。100 未満の値の場合、フィルター適用領域がそのサイズに切り抜かれ、画面の中央に配置されます。負荷の高いフィルターを画像の一部のみに制限することで、パフォーマンスを向上させることができます。</target>
+      </trans-unit>
+      <trans-unit id="6492098800605094060" datatype="html">
+        <source>Enable Packed Foveation</source>
+        <target state="translated">パック型注視ポイントレンダリングを有効にする</target>
+      </trans-unit>
+      <trans-unit id="3151479325198440707" datatype="html">
+        <source>Enables packed foveation Which packs a high resolution foveated image into the buffer between the game and SteamVR. This is a custom non-standard foveation format. This requires the application to pack eye tracking data into the scene texture.</source>
+        <target state="translated">パック型注視ポイントレンダリングを有効にします。これは高解像度の注視ポイントレンダリング画像をゲームと SteamVR の間のバッファーにパックします。これはカスタムの非標準の注視ポイントレンダリング形式です。アプリケーションが視線追跡データをシーンテクスチャにパックする必要があります。</target>
+      </trans-unit>
+      <trans-unit id="4492026838977491634" datatype="html">
+        <source>Disable for Invalid Data</source>
+        <target state="translated">無効なデータで無効化</target>
+      </trans-unit>
+      <trans-unit id="4169096187798705760" datatype="html">
+        <source>When enabled, packed foveation is disabled on the SteamVR side if the packed data is invalid. This will occasionally result in flickers and should not be used as a substitute for turning off packed foveation when it is not in use.</source>
+        <target state="translated">有効にすると、パックされたデータが無効な場合に SteamVR 側でパック型注視ポイントレンダリングが無効になります。これにより時々ちらつきが発生するため、使用していないときにパック型注視ポイントレンダリングをオフにする代わりとして使用しないでください。</target>
+      </trans-unit>
+      <trans-unit id="2070189089595247256" datatype="html">
+        <source>Fovea Transition Width</source>
+        <target state="translated">中心窩の遷移幅</target>
+      </trans-unit>
+      <trans-unit id="3923670621734018521" datatype="html">
+        <source>What percent of the foveated region is blended with the background to create a smooth transition for packed foveation. Higher values produce a softer edge at the cost of a larger blended area with a slight performance cost. 0 disables the transition and results in a hard edge.</source>
+        <target state="translated">パック型注視ポイントレンダリングにおいて、注視領域と背景をブレンドして滑らかな遷移を作成する割合です。値を大きくするとエッジが柔らかくなりますが、ブレンド領域が広がり、わずかなパフォーマンスコストが発生します。0 にすると遷移が無効になり、硬いエッジになります。</target>
+      </trans-unit>
+      <trans-unit id="1129643155302004798" datatype="html">
+        <source>Advanced Packed Foveation Settings</source>
+        <target state="translated">高度なパック型注視ポイントレンダリング設定</target>
+      </trans-unit>
+      <trans-unit id="6177649255189709703" datatype="html">
+        <source>These values must exactly match the packed foveation configuration used by the application. If they do not match, the image will be severely distorted.</source>
+        <target state="translated">これらの値は、アプリケーションが使用するパック型注視ポイントレンダリング設定と完全に一致する必要があります。一致しない場合、画像が激しく歪みます。</target>
+      </trans-unit>
+      <trans-unit id="2980288755973865035" datatype="html">
+        <source>Packed Foveation Data Threshold</source>
+        <target state="translated">パック型注視ポイントレンダリングのデータしきい値</target>
+      </trans-unit>
+      <trans-unit id="5323551464332342968" datatype="html">
+        <source>This can be varied to combat effects that post processing has on the data. It is the threshold for determining if a packed data channel is a 1 or 0.</source>
+        <target state="translated">ポストプロセスがデータに与える影響に対抗するために変更できます。パックされたデータチャネルが 1 か 0 かを判断するしきい値です。</target>
+      </trans-unit>
+      <trans-unit id="7151317061152105764" datatype="html">
+        <source>Centered Fovea</source>
+        <target state="translated">中心窩を中央に配置</target>
+      </trans-unit>
+      <trans-unit id="6125034805377234724" datatype="html">
+        <source>If the foveated region is located at the center of the buffer. Centering the foveation results in better compatibility with the VRC UI. This must match the application settings.</source>
+        <target state="translated">注視領域がバッファーの中央に配置されるかどうか。注視ポイントレンダリングを中央に配置すると、VRC UI との互換性が向上します。アプリケーションの設定と一致する必要があります。</target>
+      </trans-unit>
+      <trans-unit id="1536378874255185545" datatype="html">
+        <source>Packed Foveation FOV X</source>
+        <target state="translated">パック型注視ポイントレンダリング FOV X</target>
+      </trans-unit>
+      <trans-unit id="2802017917998623895" datatype="html">
+        <source>Packed Foveation FOV Y</source>
+        <target state="translated">パック型注視ポイントレンダリング FOV Y</target>
+      </trans-unit>
+      <trans-unit id="247424028129513308" datatype="html">
+        <source>Packed Foveation Center Size X</source>
+        <target state="translated">パック型注視ポイントレンダリング中央サイズ X</target>
+      </trans-unit>
+      <trans-unit id="7008644837782408275" datatype="html">
+        <source>X size of the foveation center region (0-1). This controls the horizontal size of the high-resolution foveated region. Larger values allow for a higher resolution foveated region when using smaller overall buffer sizes at the expense of the peripheral quality. This must match the application settings.</source>
+        <target state="translated">注視ポイントレンダリングの中央領域の X サイズ（0〜1）。高解像度注視領域の水平サイズを制御します。全体のバッファーサイズを小さく使う場合に、より高解像度の注視領域を可能にしますが、周辺部の品質は犠牲になります。アプリケーションの設定と一致する必要があります。</target>
+      </trans-unit>
+      <trans-unit id="8341738987632890623" datatype="html">
+        <source>Packed Foveation Center Size Y</source>
+        <target state="translated">パック型注視ポイントレンダリング中央サイズ Y</target>
+      </trans-unit>
+      <trans-unit id="199014816825577595" datatype="html">
+        <source>Y size of the foveation center region (0-1). This controls the vertical size of the high-resolution foveated region. Larger values allow for a higher resolution foveated region when using smaller overall buffer sizes at the expense of the peripheral quality. This must match the application settings.</source>
+        <target state="translated">注視ポイントレンダリングの中央領域の Y サイズ（0〜1）。高解像度注視領域の垂直サイズを制御します。全体のバッファーサイズを小さく使う場合に、より高解像度の注視領域を可能にしますが、周辺部の品質は犠牲になります。アプリケーションの設定と一致する必要があります。</target>
+      </trans-unit>
+      <trans-unit id="163451275662446602" datatype="html">
+        <source>Packed Foveation Grid Count</source>
+        <target state="translated">パック型注視ポイントレンダリングのグリッド数</target>
+      </trans-unit>
+      <trans-unit id="4989784776189970977" datatype="html">
+        <source>Side length of the background grid. The image is sliced into this many cells per side, so 8 gives an 8x8 grid of 64 cells. More cells spread the background resolution over more independently packed squares. This must match the application settings.</source>
+        <target state="translated">バックグラウンドグリッドの一辺の長さ。画像は一辺あたりこの数のセルに切り分けられるため、8 の場合は 8x8 で 64 セルのグリッドになります。セル数を増やすと、バックグラウンドの解像度がより多くの独立したパック正方形に分散されます。アプリケーションの設定と一致する必要があります。</target>
+      </trans-unit>
+      <trans-unit id="2484245964356953452" datatype="html">
+        <source>Packed Foveation Cell Padding</source>
+        <target state="translated">パック型注視ポイントレンダリングのセルパディング</target>
+      </trans-unit>
+      <trans-unit id="7037492576276458729" datatype="html">
+        <source>How much each packed cell is padded by when the application packs the image. This prevents the output from reading information from surrounding cells on the boundaries. This must match the application settings.</source>
+        <target state="translated">アプリケーションが画像をパックする際に、各パックセルに追加されるパディングの量。これにより、出力が境界付近で周囲のセルの情報を読み取るのを防ぎます。アプリケーションの設定と一致する必要があります。</target>
+      </trans-unit>
+      <trans-unit id="7828122173951522706" datatype="html">
+        <source>Packed Foveation Fovea Padding</source>
+        <target state="translated">パック型注視ポイントレンダリングの中心窩パディング</target>
+      </trans-unit>
+      <trans-unit id="5235466943472768106" datatype="html">
+        <source>How much the fovea region is padded by when the application packs the image. This prevents the fovea region from reading information from surrounding cells on the boundaries. This must match the application settings.</source>
+        <target state="translated">アプリケーションが画像をパックする際に、中心窩領域に追加されるパディングの量。これにより、中心窩領域が境界付近で周囲のセルの情報を読み取るのを防ぎます。アプリケーションの設定と一致する必要があります。</target>
+      </trans-unit>
+      <trans-unit id="7737373917001107811" datatype="html">
+        <source>Other Headset Settings</source>
+        <target state="translated">その他のヘッドセット設定</target>
+      </trans-unit>
+      <trans-unit id="1450455640664501746" datatype="html">
+        <source>These settings only apply to SteamVR headset that are not run by this driver.</source>
+        <target state="translated">これらの設定は、このドライバーが実行していない SteamVR ヘッドセットにのみ適用されます。</target>
+      </trans-unit>
+      <trans-unit id="7622786956277781847" datatype="html">
+        <source>Multiply 100% Width</source>
+        <target state="translated">100% 幅の乗数</target>
+      </trans-unit>
+      <trans-unit id="1440001227296837038" datatype="html">
+        <source>Multiplies the width of the 100% render resolution reported to SteamVR. This only applies to headsets that are not fully handled by this driver. NOTE: This has the possibility cause incompatibilities in future SteamVR updates.</source>
+        <target state="translated">SteamVR に報告される 100% レンダリング解像度の幅に乗算します。このドライバーで完全に処理されていないヘッドセットにのみ適用されます。注意: 今後の SteamVR の更新で非互換性が発生する可能性があります。</target>
+      </trans-unit>
+      <trans-unit id="4499845839339615202" datatype="html">
+        <source>Multiply 100% Height</source>
+        <target state="translated">100% 高さの乗数</target>
+      </trans-unit>
+      <trans-unit id="264765402333770534" datatype="html">
+        <source>Multiplies the height of the 100% render resolution reported to SteamVR.This only applies to headsets that are not fully handled by this driver. NOTE: This has the possibility cause incompatibilities in future SteamVR updates.</source>
+        <target state="translated">SteamVR に報告される 100% レンダリング解像度の高さに乗算します。このドライバーで完全に処理されていないヘッドセットにのみ適用されます。注意: 今後の SteamVR の更新で非互換性が発生する可能性があります。</target>
+      </trans-unit>
+      <trans-unit id="3435817745523603797" datatype="html">
+        <source>THIS IS NOT STANDARD FOVEATION!!! If what you are using does not specifically specify *packed foveation*, you should not have this enabled. Enabling it will break the image in all other applications. Packed foveation only works with applications that have packed foveation enabled. Make sure to disable this after you are finished using packed foveation. If you are looking for standard foveation, install the Quad Views Foveated OpenXR layer or enable foveation in the application you are using and leave this disabled. Are you sure you want to enable it?</source>
+        <target state="translated">これは標準の注視ポイントレンダリングではありません！！！使用しようとしているものが明確に *パック型注視ポイントレンダリング* と指定していない限り、これを有効にすべきではありません。有効にすると他のすべてのアプリケーションで画像が破綻します。パック型注視ポイントレンダリングは、パック型注視ポイントレンダリングを有効にしたアプリケーションでのみ機能します。パック型注視ポイントレンダリングの使用が終わったら、必ずこれを無効にしてください。標準の注視ポイントレンダリングをお探しの場合は、Quad Views Foveated OpenXR レイヤーをインストールするか、使用中のアプリケーションで注視ポイントレンダリングを有効にし、これは無効のままにしてください。本当に有効にしますか？</target>
+      </trans-unit>
+      <trans-unit id="6196631034926496054" datatype="html">
+        <source>Display Resolution</source>
+        <target state="translated">表示解像度</target>
+      </trans-unit>
+      <trans-unit id="5250785079949007860" datatype="html">
+        <source>Enable Pimax Hand Tracking</source>
+        <target state="translated">Pimax ハンドトラッキングを有効にする</target>
+      </trans-unit>
+      <trans-unit id="1501809069881872480" datatype="html">
+        <source>Enable using the cameras on SLAM headsets for hand tracking in SteamVR. Hand tracking also has to be enabled in Pimax Play.</source>
+        <target state="translated">SLAM ヘッドセットのカメラを SteamVR でのハンドトラッキングに使用するようにします。ハンドトラッキングは Pimax Play でも有効にする必要があります。</target>
+      </trans-unit>
+      <trans-unit id="4247086702266034091" datatype="html">
+        <source>Horizontal field of view of the foveation camera in degrees. This controls how much of the scene is visible in the foveated region. This must match the application settings.</source>
+        <target state="translated">注視ポイントレンダリングカメラの水平視野角（度）。注視領域に表示されるシーンの範囲を制御します。アプリケーションの設定と一致する必要があります。</target>
+      </trans-unit>
+      <trans-unit id="2876406785295032123" datatype="html">
+        <source>Vertical field of view of the foveation camera in degrees. This controls how much of the scene is visible in the foveated region. This must match the application settings.</source>
+        <target state="translated">注視ポイントレンダリングカメラの垂直視野角（度）。注視領域に表示されるシーンの範囲を制御します。アプリケーションの設定と一致する必要があります。</target>
       </trans-unit>
     </body>
   </file>

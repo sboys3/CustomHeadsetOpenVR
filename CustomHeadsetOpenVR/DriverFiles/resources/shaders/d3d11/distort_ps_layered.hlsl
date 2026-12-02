@@ -474,44 +474,161 @@ float4 CASPass(in Texture2D<float4> sTexColor, float2 texcoord, in float2 invers
 
 #ifdef PACKED_FOVEATION
 
+// Inverse of the forward's 16-bit quantization: code [0, 65535] -> [-1, 1].
+float quatComponentFrom16(uint v)
+{
+	return float(v) * (2.0 / 65535.0) - 1.0;
+}
+
+// Rotate a direction vector by a unit quaternion: v' = q v q^-1
+float3 quatRotate(float4 q, float3 v)
+{
+	float3 t = 2.0 * cross(q.xyz, v);
+	return v + cross(q.xyz, t) + t * q.w;
+}
+
+// Rebuild the reproject quaternion the forward packed as 3 x 16-bit components
+// (x, y, z), one bit per color channel across 16 pixels
+float4 readQuat1BitPerChannel(Texture2D tex, inout bool valid, in int2 intOffset){
+	uint value = 0;// current 16-bit accumulator
+	uint offset = 0;// bit offset in value
+	float3 rgb = 0;//rgb data from texture
+	// x: px 0-4 (all 3 channels) + R of px5 = 16 bits; px5's G/B
+	// are skipped here and re-used to seed y below.
+	for (uint pxX = 0u; pxX < 6u; pxX++){
+		rgb = tex.Load(int3(intOffset.x + pxX, intOffset.y, 0)).rgb;
+		value |= (uint)(rgb.r > PACKED_FOVEATION_DATA_THRESHOLD) << (offset++);
+		if(pxX < 5){
+			value |= (uint)(rgb.g > PACKED_FOVEATION_DATA_THRESHOLD) << (offset++);
+			value |= (uint)(rgb.b > PACKED_FOVEATION_DATA_THRESHOLD) << (offset++);
+		}
+	}
+	// 0b1110010101010101 auto disable marker
+	if(value == 58709){
+		valid = false;
+		return float4(0, 0, 0, 1);
+	}
+	uint ux = value;
+	// y: px5's leftover G/B + px 6-9 (all 3) + R/G of px10 = 16
+	value = (uint)(rgb.g > PACKED_FOVEATION_DATA_THRESHOLD);
+	value |= (uint)(rgb.b > PACKED_FOVEATION_DATA_THRESHOLD) << 1;
+	offset = 2;
+	for (uint pxY = 6u; pxY < 11u; pxY++){
+		rgb = tex.Load(int3(intOffset.x + pxY, intOffset.y, 0)).rgb;
+		value |= (uint)(rgb.r > PACKED_FOVEATION_DATA_THRESHOLD) << (offset++);
+		value |= (uint)(rgb.g > PACKED_FOVEATION_DATA_THRESHOLD) << (offset++);
+		if(pxY < 10){
+			value |= (uint)(rgb.b > PACKED_FOVEATION_DATA_THRESHOLD) << (offset++);
+		}
+	}
+	uint uy = value;
+	// z: px10's leftover B + px 11-15 (all 3) = 16 bits
+	value = (uint)(rgb.b > PACKED_FOVEATION_DATA_THRESHOLD);
+	offset = 1;
+	for (uint pxZ = 11u; pxZ < 16u; pxZ++){
+		rgb = tex.Load(int3(intOffset.x + pxZ, intOffset.y, 0)).rgb;
+		value |= (uint)(rgb.r > PACKED_FOVEATION_DATA_THRESHOLD) << (offset++);
+		value |= (uint)(rgb.g > PACKED_FOVEATION_DATA_THRESHOLD) << (offset++);
+		value |= (uint)(rgb.b > PACKED_FOVEATION_DATA_THRESHOLD) << (offset++);
+	}
+	uint uz = value;
+	// Dequantize to [-1,1]; recompute w
+	float qx = quatComponentFrom16(ux);
+	float qy = quatComponentFrom16(uy);
+	float qz = quatComponentFrom16(uz);
+	float qw = sqrt(max(0.0, 1.0 - (qx*qx + qy*qy + qz*qz)));
+	if(qw < 0.7071){
+		#ifdef PACKED_FOVEATION_DISABLE_FOR_INVALID_DATA
+		valid = false;
+		#endif
+		// return forward for quaternions more than 90 degrees
+		return float4(0, 0, 0, 1);
+	}
+	return normalize(float4(qx, qy, qz, qw));
+}
+
+// Inverse: background uv -> packed uv
+float2 packedFoveationInvMap(float2 bgUv, float foveaW, float foveaH, float cellSide,
+                             float type1Cells, float type1GridW, float type2GridW)
+{
+	float2 gridPos = bgUv * PACKED_FOVEATION_GRID;
+	float bgCol = clamp(floor(gridPos.x), 0.0, PACKED_FOVEATION_GRID - 1.0);
+	float bgRow = clamp(floor(gridPos.y), 0.0, PACKED_FOVEATION_GRID - 1.0);
+	float insetX = 0.5 + (clamp(gridPos.x - bgCol, 0.0, 1.0) - 0.5) * PACKED_FOVEATION_CELL_SAMPLE_SCALE;
+	float insetY = 0.5 + (clamp(gridPos.y - bgRow, 0.0, 1.0) - 0.5) * PACKED_FOVEATION_CELL_SAMPLE_SCALE;
+	float cellIndex = bgRow * PACKED_FOVEATION_GRID + bgCol;
+	float2 composite;
+#ifdef PACKED_FOVEATION_CENTERED
+	float foveaX0 = (1.0 - foveaW) * 0.5;
+	float foveaX1 = (1.0 + foveaW) * 0.5;
+	float foveaY1 = (1.0 + foveaH) * 0.5;
+	float regionOffset;
+	// cell-index -> region; ordered LEFT, BOTTOM, TOP, RIGHT
+	// every region decodes in two tests:
+	//   [0, type1Cells) LEFT          [type1Cells, CELLS*0.5) BOTTOM
+	//   [CELLS*0.5, CELLS-type1Cells) TOP   [CELLS-type1Cells, CELLS) RIGHT
+	if(cellIndex < PACKED_FOVEATION_CELLS * 0.5)
+	{
+		if(cellIndex < type1Cells)
+		{
+			// LEFT: full-height strip beside the fovea, bottom-left at (0, 0)
+			composite.x = fmod(cellIndex, type1GridW) * cellSide;
+			composite.y = floor(cellIndex / type1GridW) * cellSide;
+		}
+		else
+		{
+			// BOTTOM: cap below the fovea, bottom-left at (foveaX0, 0)
+			regionOffset = cellIndex - type1Cells;
+			composite.x = foveaX0 + fmod(regionOffset, type2GridW) * cellSide;
+			composite.y = floor(regionOffset / type2GridW) * cellSide;
+		}
+	}
+	else
+	{
+		if(cellIndex < PACKED_FOVEATION_CELLS - type1Cells)
+		{
+			// TOP: cap above the fovea, bottom-left at (foveaX0, foveaY1)
+			regionOffset = cellIndex - PACKED_FOVEATION_CELLS * 0.5;
+			composite.x = foveaX0 + fmod(regionOffset, type2GridW) * cellSide;
+			composite.y = foveaY1 + floor(regionOffset / type2GridW) * cellSide;
+		}
+		else
+		{
+			// RIGHT: full-height strip beside the fovea, bottom-left at (foveaX1, 0)
+			regionOffset = cellIndex - (PACKED_FOVEATION_CELLS - type1Cells);
+			composite.x = foveaX1 + fmod(regionOffset, type1GridW) * cellSide;
+			composite.y = floor(regionOffset / type1GridW) * cellSide;
+		}
+	}
+	composite = composite + float2(insetX * cellSide, insetY * cellSide);
+#else
+	if(cellIndex < type1Cells)
+	{
+		// TOP: cells 0..type1Cells-1 in a type1GridW-wide grid, in the strip
+		// above the foveated corner (bottom-left at 0, foveaH)
+		float regionCol = fmod(cellIndex, type1GridW);
+		float regionRow = floor(cellIndex / type1GridW);
+		composite.x = (0.0 + regionCol * cellSide) + insetX * cellSide;
+		composite.y = (foveaH + regionRow * cellSide) + insetY * cellSide;
+	}
+	else
+	{
+		// SIDE: the remaining cells in a type2GridW-wide grid, in the strip
+		// beside the foveated corner (bottom-left at foveaW, 0)
+		float regionOffset = cellIndex - type1Cells;
+		float regionCol = fmod(regionOffset, type2GridW);
+		float regionRow = floor(regionOffset / type2GridW);
+		composite.x = (foveaW + regionCol * cellSide) + insetX * cellSide;
+		composite.y = (0.0 + regionRow * cellSide) + insetY * cellSide;
+	}
+#endif
+	return composite;
+}
 
 #endif
 
-
-// #define FILTER_NEARESTNEIGHBOR
-float4 sampleSceneTexture(in Texture2D<float4> tex, in float2 uv, in float2 dx, in float2 dy, in float4 textureRange, in InputStruct IN, in bool isScene){
-	#if defined(FILTER_FXAA2) || defined(FILTER_LUMASHARPEN) || defined(FILTER_NEARESTNEIGHBOR) || defined(FILTER_CAS) || defined(PACKED_FOVEATION)
-	int2 textureSize = int2(1024,1024);
-	tex.GetDimensions(textureSize.x, textureSize.y);
-	#endif
-	
-	float2 origOrigUV = uv;
-	
-	#ifdef PACKED_FOVEATION
-	bool isFovea = false;
-	if(isScene){
-		
-	}
-	#endif
-	
-	#if defined(FILTER_FXAA2) || defined(FILTER_LUMASHARPEN) || defined(FILTER_NEARESTNEIGHBOR) || defined(FILTER_CAS)
-	
+float4 filteredSample(in Texture2D<float4> tex, in float2 uv, in float2 dx, in float2 dy, in float4 textureRange, in InputStruct IN, in bool isScene, in int2 textureSize){
 	float2 inverseTextureSize = float2(1.0/textureSize.x, 1.0/textureSize.y);
-	
-	#ifdef FILTER_HORIZONTAL_PERCENT
-	float2 filterCover = float2(FILTER_HORIZONTAL_PERCENT * 0.01, FILTER_VERTICAL_PERCENT * 0.01);
-	bool2 filterCoverTest = abs(origOrigUV.xy - textureRange.xy) > filterCover * textureRange.zw;
-	#ifdef PACKED_FOVEATION
-	if(!isFovea && (filterCoverTest.x | filterCoverTest.y)){
-	#else
-	if(filterCoverTest.x | filterCoverTest.y){
-	#endif
-		float4 color = tex.SampleLevel(g_sScene, uv, 0);
-		return inputColorProcessor(color);
-	}
-	#endif
-	
-	#endif
 	#ifdef FILTER_FXAA2
 	// FXAA 2
 	// This uses FXAA as an upsampling method. It has some artifacts, but generally works OK.
@@ -528,6 +645,129 @@ float4 sampleSceneTexture(in Texture2D<float4> tex, in float2 uv, in float2 dx, 
 	#else
 	// standard bilinear
 	float4 color = tex.SampleLevel(g_sScene, uv, 0);
+	#endif
+	return color;
+}
+
+// #define FILTER_NEARESTNEIGHBOR
+float4 sampleSceneTexture(in Texture2D<float4> tex, in float2 uv, in float2 dx, in float2 dy, in float4 textureRange, in InputStruct IN, in bool isScene){
+	#if defined(FILTER_FXAA2) || defined(FILTER_LUMASHARPEN) || defined(FILTER_NEARESTNEIGHBOR) || defined(FILTER_CAS) || defined(PACKED_FOVEATION)
+	int2 textureSize = int2(1024,1024);
+	tex.GetDimensions(textureSize.x, textureSize.y);
+	#endif // if defined filters or packed foveation
+	
+	float2 origOrigUV = uv;
+	
+	#ifdef PACKED_FOVEATION
+	bool isFovea = false;
+	float4 foveaColor = 0; // used for transitioning foveia region
+	if(isScene){
+		// Map from the full texture to the eye's own [-1,1] space.
+		uv -= textureRange.xy;
+		uv /= textureRange.zw;
+		float2 origUv = uv;
+		
+		float2 centerSize = float2(PACKED_FOVEATION_CENTER_SIZE);
+		
+		// Get the offset of the start of the image for reading data.
+		int2 intOffset = int2(0, -1) + (textureRange.xy - float2(textureRange.z, -textureRange.w)) * textureSize;
+		
+		bool valid = true;
+		// Read back the relative rotation the forward packed into the data row.
+		float4 camQuat = readQuat1BitPerChannel(tex, valid, intOffset);
+		
+		if(valid){
+			
+			// Foveation ray: the eye's own uv is unprojected directly with the
+			// eye's inverse projection to get this pixel's view ray.
+			float4 fovPnear = mul(g_SceneTextureData[IN.param4].eye[g_nEye].matInvProj, float4(origUv, 0.0, 1.0));
+			float4 fovPfar = mul(g_SceneTextureData[IN.param4].eye[g_nEye].matInvProj, float4(origUv, 1.0, 1.0));
+			float3 fovRay = normalize(fovPfar.xyz / fovPfar.w - fovPnear.xyz / fovPnear.w);
+			
+			// Reproject the ray into the foveation camera's space with the quaternion
+			float4 foveaQuat = float4(-camQuat.x, camQuat.y, -camQuat.z, camQuat.w);
+			float3 fovDir = quatRotate(foveaQuat, fovRay);
+			
+			// Project onto the foveation image plane with its fov.
+			float fovDepth = -fovDir.z;
+			float2 fovImage = float2(-1.0, -1.0);
+			if(fovDepth > 0.0){
+				fovImage = float2(fovDir.x / fovDepth * PACKED_FOVEATION_INV_TAN_X,
+								fovDir.y / fovDepth * PACKED_FOVEATION_INV_TAN_Y) * 0.5 + 0.5;
+			}
+			
+			// If the ray is part of the foveation camera
+			if(fovDepth > 0.0 && fovImage.x >= 0.0 && fovImage.x < 1.0 && fovImage.y >= 0.0 && fovImage.y < 1.0){
+				#ifdef PACKED_FOVEATION_CENTERED
+				// centred box sits on the composite centre -> native (0,0)
+				float2 foveaOrigin = float2(0.0, 0.0);
+				#else
+				// corner box at the composite origin -> native (sx-1, 1-sy)
+				float2 foveaOrigin = -(1.0 - centerSize) * float2(1.0, -1.0);
+				#endif
+				fovImage -= 0.5;
+				uv = (fovImage * 2.0) * centerSize * PACKED_FOVEATION_FOVEA_SAMPLE_SCALE + foveaOrigin;
+				isFovea = true;
+				#ifdef PACKED_FOVEATION_FOVEA_TRANSITION
+				// Blend the fovea edge with the background
+				float2 centerDistance = abs(fovImage);
+				float sideDistance = 0.5 - max(centerDistance.x, centerDistance.y);
+				if(sideDistance < PACKED_FOVEATION_FOVEA_TRANSITION){
+					// Back into the texture's full range.
+					uv *= textureRange.zw;
+					uv += textureRange.xy;
+					foveaColor.xyz = filteredSample(tex, uv, dx, dy, textureRange, IN, isScene, textureSize).xyz;
+					foveaColor.a = sideDistance / PACKED_FOVEATION_FOVEA_TRANSITION;
+  					// Also sample background
+					isFovea = false;
+				}
+				#endif // PACKED_FOVEATION_FOVEA_TRANSITION
+			}
+			if(!isFovea){
+				// Background: this pixel's point in its packed cell
+				float2 unpackedUV = float2(origUv.x * 0.5 + 0.5, -origUv.y * 0.5 + 0.5);
+				float2 packedUV = packedFoveationInvMap(unpackedUV, centerSize.x, centerSize.y,
+					PACKED_FOVEATION_CELL_SIDE, PACKED_FOVEATION_TYPE1_CELLS,
+					PACKED_FOVEATION_TYPE1_GRID_W, PACKED_FOVEATION_TYPE2_GRID_W);
+				uv = (packedUV * 2.0 - 1.0) * float2(1.0, -1.0);
+			}
+		}
+		
+		// Back into the texture's full range.
+		uv *= textureRange.zw;
+		uv += textureRange.xy;
+	}
+	#endif // PACKED_FOVEATION
+	
+	#if defined(FILTER_FXAA2) || defined(FILTER_LUMASHARPEN) || defined(FILTER_NEARESTNEIGHBOR) || defined(FILTER_CAS)
+	
+	float4 color;
+	
+	#ifdef FILTER_HORIZONTAL_PERCENT
+	float2 filterCover = float2(FILTER_HORIZONTAL_PERCENT * 0.01, FILTER_VERTICAL_PERCENT * 0.01);
+	bool2 filterCoverTest = abs(origOrigUV.xy - textureRange.xy) > filterCover * textureRange.zw;
+	#ifdef PACKED_FOVEATION
+	if(!isFovea && (filterCoverTest.x | filterCoverTest.y)){
+	#else // PACKED_FOVEATION
+	if(filterCoverTest.x | filterCoverTest.y){
+	#endif // PACKED_FOVEATION
+		// skip filter outside covered amount
+		color = tex.SampleLevel(g_sScene, uv, 0);
+	}else{
+	#endif // FILTER_HORIZONTAL_PERCENT
+	
+		color = filteredSample(tex, uv, dx, dy, textureRange, IN, isScene, textureSize);
+	
+	#ifdef FILTER_HORIZONTAL_PERCENT
+	}
+	#endif
+	#else // if defined filters
+	// standard bilinear
+	float4 color = tex.SampleLevel(g_sScene, uv, 0);
+	#endif // if defined filters
+	
+	#if defined(PACKED_FOVEATION) && defined(PACKED_FOVEATION_FOVEA_TRANSITION)
+	color.xyz = lerp(color.xyz, foveaColor.xyz, foveaColor.a);
 	#endif
 	return inputColorProcessor(color);
 }

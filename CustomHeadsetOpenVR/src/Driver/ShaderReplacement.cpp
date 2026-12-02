@@ -730,99 +730,129 @@ Bytecode DistortionShader(bool muraCorrection = false, bool noDistortion = false
 		defines[definesCount++] = {"CAS_CONTRAST", contrastString.c_str()};
 	}
 	std::string packedFoveationDataThreshold;
-	std::string packedFoveationFovX;
-	std::string packedFoveationFovY;
+	std::string packedFoveationInvTanX;
+	std::string packedFoveationInvTanY;
+	std::string packedFoveationSampleScale;
+	std::string packedFoveationFoveaSampleScale;
+	std::string packedFoveationGrid;
+	std::string packedFoveationCells;
 	std::string packedFoveationCenterSize;
-	std::string packedFoveationS;
-	std::string packedFoveationN1;
-	std::string packedFoveationP1;
-	std::string packedFoveationQ1;
-	std::string packedFoveationP2;
-	std::string packedFoveationQ2;
+	std::string packedFoveationCellSide;
+	std::string packedFoveationType1Cells;
+	std::string packedFoveationType1GridW;
+	std::string packedFoveationType2GridW;
+	std::string packedFoveationFoveaTransition;
 	if(driverConfig.customShader.enablePackedFoveation){
+		// this is spelled out with more precision than std::to_string keeps.
+		auto fmtDecimal = [](double v){ char b[48]; snprintf(b, sizeof(b), "%.20f", v); return std::string(b); };
 		defines[definesCount++] = {"PACKED_FOVEATION", "1"};
 		if(driverConfig.customShader.packedFoveationCentered){
 			defines[definesCount++] = {"PACKED_FOVEATION_CENTERED", "1"};
 		}
-		packedFoveationDataThreshold = std::to_string(driverConfig.customShader.packedFoveationDataThreshold);
+		packedFoveationDataThreshold = fmtDecimal(driverConfig.customShader.packedFoveationDataThreshold);
 		defines[definesCount++] = {"PACKED_FOVEATION_DATA_THRESHOLD", packedFoveationDataThreshold.c_str()};
 		if(driverConfig.customShader.packedFoveationDisableForInvalidData){
 			defines[definesCount++] = {"PACKED_FOVEATION_DISABLE_FOR_INVALID_DATA", "1"};
 		}
-		packedFoveationFovX = std::to_string(driverConfig.customShader.packedFoveationFovX);
-		defines[definesCount++] = {"PACKED_FOVEATION_FOV_X", packedFoveationFovX.c_str()};
-		packedFoveationFovY = std::to_string(driverConfig.customShader.packedFoveationFovY);
-		defines[definesCount++] = {"PACKED_FOVEATION_FOV_Y", packedFoveationFovY.c_str()};
-		packedFoveationCenterSize = std::to_string(driverConfig.customShader.packedFoveationCenterSizeX) + ", " + std::to_string(driverConfig.customShader.packedFoveationCenterSizeY);
+		// the foveation fov is only ever used as 1/tan(fov/2) when projecting a ray  onto the foveation image plane
+		packedFoveationInvTanX = fmtDecimal(1.0 / std::tan(driverConfig.customShader.packedFoveationFovX * 0.5 * 0.0174532925199433));
+		defines[definesCount++] = {"PACKED_FOVEATION_INV_TAN_X", packedFoveationInvTanX.c_str()};
+		packedFoveationInvTanY = fmtDecimal(1.0 / std::tan(driverConfig.customShader.packedFoveationFovY * 0.5 * 0.0174532925199433));
+		defines[definesCount++] = {"PACKED_FOVEATION_INV_TAN_Y", packedFoveationInvTanY.c_str()};
+		packedFoveationSampleScale = fmtDecimal(1.0 / driverConfig.customShader.packedFoveationCellPadding);
+		defines[definesCount++] = {"PACKED_FOVEATION_CELL_SAMPLE_SCALE", packedFoveationSampleScale.c_str()};
+		packedFoveationFoveaSampleScale = fmtDecimal(1.0 / driverConfig.customShader.packedFoveationFoveaPadding);
+		defines[definesCount++] = {"PACKED_FOVEATION_FOVEA_SAMPLE_SCALE", packedFoveationFoveaSampleScale.c_str()};
+		if(driverConfig.customShader.packedFoveationFoveaTransition != 0.0){
+			// the config stores the transition width as a percentage and the shader wants that as a fraction of the half size (0-0.5)
+			packedFoveationFoveaTransition = fmtDecimal(driverConfig.customShader.packedFoveationFoveaTransition * 0.005);
+			defines[definesCount++] = {"PACKED_FOVEATION_FOVEA_TRANSITION", packedFoveationFoveaTransition.c_str()};
+		}
+		packedFoveationCenterSize = fmtDecimal(driverConfig.customShader.packedFoveationCenterSizeX) + ", " + fmtDecimal(driverConfig.customShader.packedFoveationCenterSizeY);
 		defines[definesCount++] = {"PACKED_FOVEATION_CENTER_SIZE", packedFoveationCenterSize.c_str()};
+		int packedFoveationGridSide = driverConfig.customShader.packedFoveationGridCount;
+		packedFoveationGridSide = packedFoveationGridSide / 2 * 2;
+		if(packedFoveationGridSide < 2) packedFoveationGridSide = 2;
+		float packedFoveationCellCount = (float)(packedFoveationGridSide * packedFoveationGridSide);
+		packedFoveationGrid = fmtDecimal(packedFoveationGridSide);
+		packedFoveationCells = fmtDecimal(packedFoveationGridSide * packedFoveationGridSide);
+		defines[definesCount++] = {"PACKED_FOVEATION_GRID", packedFoveationGrid.c_str()};
+		defines[definesCount++] = {"PACKED_FOVEATION_CELLS", packedFoveationCells.c_str()};
 		{
-			const float fov5Cells = 64.0f;   // total background cells
-			auto fmtDecimal = [](float v){ char b[48]; snprintf(b, sizeof(b), "%.9f", (double)v); return std::string(b); };
-			float sx = (float)driverConfig.customShader.packedFoveationCenterSizeX;
-			float sy = (float)driverConfig.customShader.packedFoveationCenterSizeY;
-			// which rectangles make up the free space + how many of each (m).
-			// corner: one TOP bounded by the sides + one full-height SIDE (m=1,1).
-			// centred: two full-height SIDE strips + two TOP/BOTTOM caps (m=2,2).
-			// Only w/h and m differ between layouts; the search and seating below
-			// are shared.
-			float w1, h1, w2, h2, m1, m2;
+			// The packing layout depends only on the fovea size and the cell count,
+			// so it is frame-constant: find the packing maximum cell side by binary
+			// search and seat the background cells to capacity
+			float foveaW = (float)driverConfig.customShader.packedFoveationCenterSizeX;
+			float foveaH = (float)driverConfig.customShader.packedFoveationCenterSizeY;
+			// Which rectangles make up the free space + how many of each (count).
+			// corner: one TOP bounded by the sides + one full-height SIDE (count=1,1).
+			// centred: two full-height SIDE strips + two TOP/BOTTOM caps (count=2,2).
+			// Only the rectangle sizes and counts differ between layouts; the search and seating below are shared.
+			float type1RectW, type1RectH, type2RectW, type2RectH, type1Count, type2Count;
 			if(driverConfig.customShader.packedFoveationCentered){
-				w1 = (1.0f - sx) * 0.5f; h1 = 1.0f;                // a SIDE strip (two)
-				w2 = sx;                   h2 = (1.0f - sy) * 0.5f; // a CAP (two)
-				m1 = 2.0f; m2 = 2.0f;
+				type1RectW = (1.0f - foveaW) * 0.5f; type1RectH = 1.0f;                  // a SIDE strip (two)
+				type2RectW = foveaW;                   type2RectH = (1.0f - foveaH) * 0.5f; // a CAP (two)
+				type1Count = 2.0f; type2Count = 2.0f;
 			}else{
-				w1 = sx;                   h1 = 1.0f - sy;         // TOP, bounded by the sides (one)
-				w2 = 1.0f - sx;            h2 = 1.0f;             // full-height SIDE (one)
-				m1 = 1.0f; m2 = 1.0f;
+				type1RectW = foveaW;                   type1RectH = 1.0f - foveaH;       // TOP, bounded by the sides (one)
+				type2RectW = 1.0f - foveaW;            type2RectH = 1.0f;                // full-height SIDE (one)
+				type1Count = 1.0f; type2Count = 1.0f;
 			}
-			float cArea = w1 * h1 * m1 + w2 * h2 * m2;    // free area (1 - sx*sy)
-			// degenerate defaults (the fovea covers the whole buffer, no cell
-			// fits): the shader routes every pixel to the corner and never calls
+			float freeArea = type1RectW * type1RectH * type1Count + type2RectW * type2RectH * type2Count; // = 1 - foveaW*foveaH
+			// Degenerate defaults (the fovea covers the whole buffer, no cell
+			// fits): the shader routes every pixel to the fovea and never calls
 			// the packing map, so these just need to be self-consistent.
-			float s = 0.0f, n1 = 0.0f, p1 = 1.0f, q1 = 1.0f, p2 = 1.0f, q2 = 1.0f;
-			if(cArea > 0.0f){
-				auto fov5Cap = [](float a1, float b1, float m1, float a2, float b2, float m2, float ss) -> float {
-					if(ss <= 0.0f) return 1.0e9f;
-					return m1 * floorf(a1/ss) * floorf(b1/ss) + m2 * floorf(a2/ss) * floorf(b2/ss);
+			float cellSide = 0.0f, type1Cells = 0.0f, type1GridW = 1.0f, type2GridW = 1.0f;
+			if(freeArea > 0.0f){
+				// Free-space capacity C: the number of grid slots of side `side`
+				// across all region instances. A W x H rect's densest packing of
+				// congruent axis-aligned squares is its corner grid, so C is the
+				// most cells the free space can seat - and it is monotone
+				// non-increasing in `side`, which is what makes the search below safe.
+				auto packedFoveationCap = [](float rect1W, float rect1H, float count1, float rect2W, float rect2H, float count2, float side) -> float {
+					if(side <= 0.0f) return 1.0e9f;
+					return count1 * floorf(rect1W/side) * floorf(rect1H/side) + count2 * floorf(rect2W/side) * floorf(rect2H/side);
 				};
-				// binary-search s* = max{s : C(s) >= 64}; hi is the area bound
-				// (64 squares of side s need 64*s^2 <= C), lo starts feasible. C
-				// is monotone non-increasing, so lo stays feasible / hi infeasible
-				// every step and the search can never overshoot s*. 32 halvings
-				// drive hi-lo below one ulp of s*.
-				float hi = sqrtf(cArea / fov5Cells);
+				// Binary-search cellSide* = max{cellSide : C(cellSide) >= cellCount}.
+				// hi is the area bound (cellCount squares of side cellSide need
+				// cellCount*cellSide^2 <= the free area, so no cellSide above it is
+				// feasible); lo starts feasible. C is monotone non-increasing, so lo
+				// stays feasible / hi infeasible through every step and the search can
+				// never overshoot cellSide*. 32 halvings drive hi-lo below one ulp.
+				float hi = sqrtf(freeArea / packedFoveationCellCount);
 				float lo = 0.0f;
 				for(int i = 0; i < 32; i++){
-					float m = (lo + hi) * 0.5f;
-					if(fov5Cap(w1, h1, m1, w2, h2, m2, m) >= fov5Cells){ lo = m; }
-					else { hi = m; }
+					float mid = (lo + hi) * 0.5f;
+					if(packedFoveationCap(type1RectW, type1RectH, type1Count, type2RectW, type2RectH, type2Count, mid) >= packedFoveationCellCount){ lo = mid; }
+					else { hi = mid; }
 				}
-				s = lo;
-				// seat the cells greedily to capacity at s*: TOP first (it holds the
-				// first cells), spilling the rest to SIDE. C(s*)>=64 guarantees the
-				// two corner grids hold >= 64 slots, so all 64 fit and k = 8*s* = k*.
-				float cap1 = floorf(w1/s) * floorf(h1/s);
-				float t1 = m1 * cap1; if(t1 > fov5Cells) t1 = fov5Cells;
-				n1 = t1 / m1;
-				float n2 = (fov5Cells - t1) / m2;
-				if(n1 > 0.0f){ p1 = floorf(w1/s); if(p1 < 1.0f) p1 = 1.0f; q1 = ceilf(n1/p1); }
-				else         { p1 = 1.0f; q1 = 1.0f; }
-				if(n2 > 0.0f){ p2 = floorf(w2/s); if(p2 < 1.0f) p2 = 1.0f; q2 = ceilf(n2/p2); }
-				else         { p2 = 1.0f; q2 = 1.0f; }
+				cellSide = lo;
+				// Seat the cells greedily to capacity at cellSide*: region type 1
+				// first (it holds the FIRST cells), up to its instances' full grid
+				// capacity, the rest to region type 2. C(cellSide*) >= cellCount
+				// guarantees the two types together seat every cell, so every cell
+				// gets a slot; a type that cannot fit a whole column contributes 0 and
+				// is skipped automatically.
+				float type1GridCapacity = floorf(type1RectW/cellSide) * floorf(type1RectH/cellSide);
+				float type1CellsTotal = type1Count * type1GridCapacity; if(type1CellsTotal > packedFoveationCellCount) type1CellsTotal = packedFoveationCellCount;
+				float type2Cells = (packedFoveationCellCount - type1CellsTotal) / type2Count;
+				type1Cells = type1CellsTotal / type1Count;
+				// Each grid is floor(rect/cellSide) wide so no cell leaves its
+				// region; the grid heights are not needed by the inverse map.
+				if(type1Cells > 0.0f){ type1GridW = floorf(type1RectW/cellSide); if(type1GridW < 1.0f) type1GridW = 1.0f; }
+				else                 { type1GridW = 1.0f; }
+				if(type2Cells > 0.0f){ type2GridW = floorf(type2RectW/cellSide); if(type2GridW < 1.0f) type2GridW = 1.0f; }
+				else                 { type2GridW = 1.0f; }
 			}
-			packedFoveationS  = fmtDecimal(s);
-			packedFoveationN1 = fmtDecimal(n1);
-			packedFoveationP1 = fmtDecimal(p1);
-			packedFoveationQ1 = fmtDecimal(q1);
-			packedFoveationP2 = fmtDecimal(p2);
-			packedFoveationQ2 = fmtDecimal(q2);
+			packedFoveationCellSide = fmtDecimal(cellSide);
+			packedFoveationType1Cells = fmtDecimal(type1Cells);
+			packedFoveationType1GridW = fmtDecimal(type1GridW);
+			packedFoveationType2GridW = fmtDecimal(type2GridW);
 		}
-		defines[definesCount++] = {"PACKED_FOVEATION_S",  packedFoveationS.c_str()};
-		defines[definesCount++] = {"PACKED_FOVEATION_N1", packedFoveationN1.c_str()};
-		defines[definesCount++] = {"PACKED_FOVEATION_P1", packedFoveationP1.c_str()};
-		defines[definesCount++] = {"PACKED_FOVEATION_Q1", packedFoveationQ1.c_str()};
-		defines[definesCount++] = {"PACKED_FOVEATION_P2", packedFoveationP2.c_str()};
-		defines[definesCount++] = {"PACKED_FOVEATION_Q2", packedFoveationQ2.c_str()};
+		defines[definesCount++] = {"PACKED_FOVEATION_CELL_SIDE",    packedFoveationCellSide.c_str()};
+		defines[definesCount++] = {"PACKED_FOVEATION_TYPE1_CELLS",  packedFoveationType1Cells.c_str()};
+		defines[definesCount++] = {"PACKED_FOVEATION_TYPE1_GRID_W", packedFoveationType1GridW.c_str()};
+		defines[definesCount++] = {"PACKED_FOVEATION_TYPE2_GRID_W", packedFoveationType2GridW.c_str()};
 	}
 	std::string colorMultiplierString = "";
 	if(driverConfig.customShader.colorMultiplier.r != 1.0 || driverConfig.customShader.colorMultiplier.g != 1.0 || driverConfig.customShader.colorMultiplier.b != 1.0) {
@@ -1186,6 +1216,10 @@ void ShaderReplacement::CheckSettingsThread(){
 				reloadShaders |= driverConfig.customShader.packedFoveationCenterSizeX != driverConfigOld.customShader.packedFoveationCenterSizeX;
 				reloadShaders |= driverConfig.customShader.packedFoveationCenterSizeY != driverConfigOld.customShader.packedFoveationCenterSizeY;
 				reloadShaders |= driverConfig.customShader.packedFoveationCentered != driverConfigOld.customShader.packedFoveationCentered;
+				reloadShaders |= driverConfig.customShader.packedFoveationGridCount != driverConfigOld.customShader.packedFoveationGridCount;
+				reloadShaders |= driverConfig.customShader.packedFoveationCellPadding != driverConfigOld.customShader.packedFoveationCellPadding;
+				reloadShaders |= driverConfig.customShader.packedFoveationFoveaPadding != driverConfigOld.customShader.packedFoveationFoveaPadding;
+				reloadShaders |= driverConfig.customShader.packedFoveationFoveaTransition != driverConfigOld.customShader.packedFoveationFoveaTransition;
 				if(driverConfig.customShader.srgbColorCorrectionMatrix.size() == 9 && driverConfigOld.customShader.srgbColorCorrectionMatrix.size() == 9){
 					for(int i = 0; i < 9; i++){
 						reloadShaders |= driverConfig.customShader.srgbColorCorrectionMatrix[i] != driverConfigOld.customShader.srgbColorCorrectionMatrix[i];

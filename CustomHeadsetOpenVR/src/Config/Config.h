@@ -131,6 +131,14 @@ struct CustomShaderConfig{
 	double packedFoveationCenterSizeY = 0.6;
 	// Locates the foveated region in the center of the image instead of the corner.
 	bool packedFoveationCentered = true;
+	// side length of the background grid: the unit square is sliced into the square of this cells
+	int packedFoveationGridCount = 8;
+	// how much each packed cell is padded by when packing
+	double packedFoveationCellPadding = 1.03;
+	// how much the fovea region is padded by when packing
+	double packedFoveationFoveaPadding = 1.01;
+	// width of the blend between the foveated region and the background in percentage
+	double packedFoveationFoveaTransition = 20;
 };
 
 
@@ -387,6 +395,7 @@ public:
 			distortionProfile = "Crystal Super 50ppd Default";
 			distortionProfileDeviceType = "CrystalSuper50PPD";
 			fovBurnInPrevention = false; // not needed on LCD
+			secondsFromVsyncToPhotons = 0.011;
 			maxFovX = 113;
 			maxFovY = 108;
 			edidVendorId = 53826; // PVR
@@ -411,6 +420,7 @@ public:
 			distortionProfile = "Crystal Super 57ppd Default";
 			distortionProfileDeviceType = "CrystalSuper57PPD";
 			fovBurnInPrevention = false; // not needed on LCD
+			secondsFromVsyncToPhotons = 0.011;
 			maxFovX = 89;
 			maxFovY = 86;
 			edidVendorId = 21594; // VRT
@@ -435,6 +445,7 @@ public:
 			distortionProfile = "Crystal Super Ultrawide Default";
 			distortionProfileDeviceType = "CrystalSuperUltrawide";
 			fovBurnInPrevention = false; // not needed on LCD
+			secondsFromVsyncToPhotons = 0.011;
 			maxFovX = 111;
 			maxFovY = 107;
 			edidVendorId = 21594; // VRT
@@ -482,6 +493,7 @@ public:
 			distortionProfile = "Crystal OG Default";
 			distortionProfileDeviceType = "CrystalLight";
 			fovBurnInPrevention = false; // not needed on LCD
+			secondsFromVsyncToPhotons = 0.011;
 			maxFovX = 92;
 			maxFovY = 93;
 			edidVendorId = 53826; // PVR
@@ -505,6 +517,7 @@ public:
 			distortionProfile = "Crystal OG Default";
 			distortionProfileDeviceType = "CrystalOG";
 			fovBurnInPrevention = false; // not needed on LCD
+			secondsFromVsyncToPhotons = 0.011;
 			maxFovX = 93;
 			maxFovY = 93;
 			edidVendorId = 53826; // PVR
@@ -551,6 +564,8 @@ public:
 			displayName = "Pimax 5K Plus";
 			distortionProfile = "Pimax Builtin";
 			distortionProfileDeviceType = "Pimax5KPlus";
+			fovBurnInPrevention = false; // not needed on LCD
+			secondsFromVsyncToPhotons = 0.011;
 			distortionMeshResolution = 64;
 			maxFovX = 100;
 			maxFovY = 90;
@@ -575,6 +590,7 @@ public:
 			distortionProfile = "Pimax Builtin";
 			distortionProfileDeviceType = "Pimax8KX";
 			fovBurnInPrevention = false; // not needed on LCD
+			secondsFromVsyncToPhotons = 0.011;
 			distortionMeshResolution = 64;
 			maxFovX = 100;
 			maxFovY = 90;
@@ -598,6 +614,8 @@ public:
 			displayName = "Pimax 8K Plus";
 			distortionProfile = "Pimax Builtin";
 			distortionProfileDeviceType = "Pimax8KPlus";
+			fovBurnInPrevention = false; // not needed on LCD
+			secondsFromVsyncToPhotons = 0.011;
 			distortionMeshResolution = 64;
 			maxFovX = 100;
 			maxFovY = 90;
@@ -621,6 +639,8 @@ public:
 			displayName = "Pimax Artisan";
 			distortionProfile = "Pimax Builtin";
 			distortionProfileDeviceType = "PimaxArtisan";
+			fovBurnInPrevention = false; // not needed on LCD
+			secondsFromVsyncToPhotons = 0.011;
 			distortionMeshResolution = 64;
 			maxFovX = 100;
 			maxFovY = 90;
