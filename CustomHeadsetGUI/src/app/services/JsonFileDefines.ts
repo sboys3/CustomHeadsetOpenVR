@@ -104,6 +104,10 @@ export type CustomShaderConfig = {
   packedFoveationCenterSizeX: number;
   packedFoveationCenterSizeY: number;
   packedFoveationCentered: boolean;
+  packedFoveationGridCount: number;
+  packedFoveationCellPadding: number;
+  packedFoveationFoveaPadding: number;
+  packedFoveationFoveaTransition: number;
 }
 
 /**

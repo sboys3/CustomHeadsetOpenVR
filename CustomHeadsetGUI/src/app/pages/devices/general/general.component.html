@@ -368,6 +368,23 @@
             (ngModelChange)="saveConfigSettings()"></mat-slide-toggle>
     </div>
 </div>
+<div class="field">
+    <div class="title">
+        <span i18n>Fovea Transition Width</span>
+        <app-field-tip i18n-info
+            info="What percent of the foveated region is blended with the background to create a smooth transition. Higher values produce a softer edge at the cost of a larger blended area with a slight performance cost. 0 disables the transition and results in a hard edge." />
+        <app-reset-button [canReset]="settings.customShader.packedFoveationFoveaTransition!=defaults.customShader.packedFoveationFoveaTransition"
+            (resetClick)="nested('customShader').resetOption('packedFoveationFoveaTransition')"></app-reset-button>
+    </div>
+    <div class="control">
+        <input matInput [(ngModel)]="settings.customShader.packedFoveationFoveaTransition" step="1"
+            (ngModelChange)="saveConfigSettings()" type="number">
+        <mat-slider max="100" min="0" step="1" showTickMarks>
+            <input matSliderThumb [(ngModel)]="settings.customShader.packedFoveationFoveaTransition"
+                (ngModelChange)="saveConfigSettings()">
+        </mat-slider>
+    </div>
+</div>
 <mat-expansion-panel>
     <mat-expansion-panel-header>
         <mat-panel-description>
@@ -473,6 +490,57 @@
                 (ngModelChange)="saveConfigSettings()" type="number">
             <mat-slider max="1.0" min="0.0" step="0.01" showTickMarks>
                 <input matSliderThumb [(ngModel)]="settings.customShader.packedFoveationCenterSizeY"
+                    (ngModelChange)="saveConfigSettings()">
+            </mat-slider>
+        </div>
+    </div>
+    <div class="field">
+        <div class="title">
+            <span i18n>Packed Foveation Grid Count</span>
+            <app-field-tip i18n-info
+                info="Side length of the background grid. The image is sliced into this many cells per side, so 8 gives an 8x8 grid of 64 cells. More cells spread the background resolution over more independently packed squares. This must match the application settings." />
+            <app-reset-button [canReset]="settings.customShader.packedFoveationGridCount!=defaults.customShader.packedFoveationGridCount"
+                (resetClick)="nested('customShader').resetOption('packedFoveationGridCount')"></app-reset-button>
+        </div>
+        <div class="control">
+            <input matInput [(ngModel)]="settings.customShader.packedFoveationGridCount" step="1"
+                (ngModelChange)="saveConfigSettings()" type="number">
+            <mat-slider max="16" min="2" step="2" showTickMarks>
+                <input matSliderThumb [(ngModel)]="settings.customShader.packedFoveationGridCount"
+                    (ngModelChange)="saveConfigSettings()">
+            </mat-slider>
+        </div>
+    </div>
+    <div class="field">
+        <div class="title">
+            <span i18n>Packed Foveation Cell Padding</span>
+            <app-field-tip i18n-info
+                info="How much each packed cell is padded by when the application packs the image. This prevents the output from reading information from surrounding cells on the boundaries. This must match the application settings." />
+            <app-reset-button [canReset]="settings.customShader.packedFoveationCellPadding!=defaults.customShader.packedFoveationCellPadding"
+                (resetClick)="nested('customShader').resetOption('packedFoveationCellPadding')"></app-reset-button>
+        </div>
+        <div class="control">
+            <input matInput [(ngModel)]="settings.customShader.packedFoveationCellPadding" step="0.01"
+                (ngModelChange)="saveConfigSettings()" type="number">
+            <mat-slider max="1.2" min="1.0" step="0.01" showTickMarks>
+                <input matSliderThumb [(ngModel)]="settings.customShader.packedFoveationCellPadding"
+                    (ngModelChange)="saveConfigSettings()">
+            </mat-slider>
+        </div>
+    </div>
+    <div class="field">
+        <div class="title">
+            <span i18n>Packed Foveation Fovea Padding</span>
+            <app-field-tip i18n-info
+                info="How much the fovea region is padded by when the application packs the image. This prevents the fovea region from reading information from surrounding cells on the boundaries. This must match the application settings." />
+            <app-reset-button [canReset]="settings.customShader.packedFoveationFoveaPadding!=defaults.customShader.packedFoveationFoveaPadding"
+                (resetClick)="nested('customShader').resetOption('packedFoveationFoveaPadding')"></app-reset-button>
+        </div>
+        <div class="control">
+            <input matInput [(ngModel)]="settings.customShader.packedFoveationFoveaPadding" step="0.01"
+                (ngModelChange)="saveConfigSettings()" type="number">
+            <mat-slider max="1.2" min="1.0" step="0.01" showTickMarks>
+                <input matSliderThumb [(ngModel)]="settings.customShader.packedFoveationFoveaPadding"
                     (ngModelChange)="saveConfigSettings()">
             </mat-slider>
         </div>
