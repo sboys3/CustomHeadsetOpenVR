@@ -14,6 +14,8 @@
 #include "../Driver/DeviceProvider.h"
 #include "EyeTrackingOutput.h"
 #include "MiscHelper.h"
+#include "PimaxP2.h"
+#include "PimaxP2PvrData.h"
 
 // For "hmd_buttons" config. Not in PVR SDK.
 enum class HmdButton : int {
@@ -466,6 +468,9 @@ static bool EnsurePvrSession(bool forceTryConnect = false) {
 		const std::string_view productName = info.ProductName;
 		pvrDisplayInfo displayInfo = {};
 		pvr_getEyeDisplayInfo(s_pvrSession, pvrEye_Left, &displayInfo);
+		if(!PimaxP2::IsPvrPanelReady(info.ProductId, displayInfo.width, displayInfo.height)){
+			return false;
+		}
 		s_info.headsetType = TypeFromProduct(info.ProductId, productName, info.SerialNumber);
 		if(s_info.headsetType == Config::HeadsetType::CrystalSuper50PPD){
 			char codename[256] = {};
@@ -616,6 +621,7 @@ bool PimaxCommon::TryDirectConnection() {
 	)){
 		s_info.directConnected |= pimaxDirectUSB.Start();
 		s_info.connected |= s_info.directConnected;
+		PimaxP2::IdentifyWithoutPvr(s_info);
 	}
 	return s_info.directConnected;
 }

@@ -2,8 +2,10 @@
 
 #include "../Helpers/EyeTrackingOutput.h"
 #include "../Helpers/MiscHelper.h"
+#include "../Helpers/PimaxP2.h"
 #ifdef PVR_EXISTS
 #include "../Helpers/PimaxCamera.h"
+#include "../Helpers/PimaxP2PvrData.h"
 
 #include <memory>
 
@@ -42,6 +44,12 @@ void PimaxLighthouseShim::PosTrackedDeviceGetComponent(const char*& pchComponent
 		returnComponent = s_cameraDriver.get();
 	}
 #endif
+}
+
+bool PimaxLighthouseShim::PreTrackedDeviceActivate(uint32_t& unObjectId, vr::EVRInitError& returnValue){
+	// SteamVR looks for the display when the HMD is activated (PimaxP2 display power)
+	PimaxP2::WaitForDisplayBeforeActivation();
+	return true;
 }
 
 void PimaxLighthouseShim::PosTrackedDeviceActivate(uint32_t& unObjectId, vr::EVRInitError& returnValue){
@@ -90,6 +98,20 @@ void PimaxLighthouseShim::RunFrame(){
 		return;
 	}
 #ifdef PVR_EXISTS
+	if (PimaxP2::PvrTookOver()) {
+		// a P2 headset identified without PVR (PimaxP2PvrData): apply PVR's settings and rebuild from it
+		{
+			shared_lock_guard<std::shared_mutex> lock(PimaxCommon::pvrLock);
+			pvr_setIntConfig(GetPvrSession(), "view_rotation_fix", GetConfig().parallelProjection);
+		}
+		if (GetConfig().hiddenArea.enable && GetConfig().hiddenArea.autoHiddenArea) {
+			SetVisibilityMeshes();
+		}
+		RequestDistortionRebuild();
+	} else if (PimaxP2::PvrWentAway()) {
+		// back to the saved data
+		RequestDistortionRebuild();
+	}
 	if (driverConfig.hasBeenUpdated) {
 		shared_lock_guard<std::shared_mutex> lock(PimaxCommon::pvrLock);
 		// We need to set this config value before UpdateSettings() runs.
@@ -171,6 +193,11 @@ void PimaxLighthouseShim::RunPvrBackground() {
 	}
 
 	PollMagicAttach();
+
+	// P2 headsets: save PVR's data for running without pi_server (savePvrData)
+	if (PimaxP2::RunPvrDataSaver(isActive)) {
+		RequestDistortionRebuild();
+	}
 #endif
 }
 
