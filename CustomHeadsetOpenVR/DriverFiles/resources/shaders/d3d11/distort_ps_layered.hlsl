@@ -1119,7 +1119,39 @@ OutputStruct main(in InputStruct IN)
 	#endif
 	
 	
-	#ifdef MURA_CORRECTION
+	// luminance-based soft clipping for highlights
+#ifdef SOFT_CLIP
+
+float softClipPoint = clamp(SOFT_CLIP_POINT, 0.0, 0.9999);
+float softClipStrength = saturate(SOFT_CLIP_STRENGTH);
+
+// Work directly with the shader output values.
+// This preserves the existing gamma and contrast adjustments.
+float luminance = dot(max(col.rgb, 0.0), float3(0.2126, 0.7152, 0.0722));
+
+float clippedLuminance = luminance;
+
+if (luminance > softClipPoint)
+{
+    clippedLuminance = softClipPoint
+        + (1.0 - softClipPoint)
+        * (1.0 - exp(
+            -(luminance - softClipPoint)
+            / (1.0 - softClipPoint)
+        ));
+}
+
+float newLuminance = lerp(luminance, clippedLuminance, softClipStrength);
+
+// Preserve color ratios
+if (luminance > 0.00001)
+{
+    col.rgb *= newLuminance / luminance;
+}
+
+#endif
+
+#ifdef MURA_CORRECTION
 	#ifndef DISABLE_MURA_CORRECTION
 	if(g_bMCEnabled != 0){
 		float muraOffset = (g_tMC.SampleLevel(g_sScene, IN.Position.xy * g_vMCInvSize, float(0)).x + g_flMCOffset) * g_flMCScale;
