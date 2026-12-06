@@ -556,7 +556,7 @@ Bytecode DistortionShader(bool muraCorrection = false, bool noDistortion = false
 	std::string fullProcessedPath = DecodeShaderAndWriteProcessedFile("distort_ps_layered.hlsl", originalShaderName, &identifierString);
 	
 	// create defines for shader settings
-	D3D_SHADER_MACRO defines[80] = {};
+	D3D_SHADER_MACRO defines[96] = {};
 	int definesCount = 0;
 	
 	if(driverConfigLoader.info.connectedHeadset == Config::HeadsetType::MeganeX8K){
@@ -858,6 +858,14 @@ Bytecode DistortionShader(bool muraCorrection = false, bool noDistortion = false
 	if(driverConfig.customShader.colorMultiplier.r != 1.0 || driverConfig.customShader.colorMultiplier.g != 1.0 || driverConfig.customShader.colorMultiplier.b != 1.0) {
 		colorMultiplierString = std::to_string(driverConfig.customShader.colorMultiplier.r) + ", " + std::to_string(driverConfig.customShader.colorMultiplier.g) + ", " + std::to_string(driverConfig.customShader.colorMultiplier.b);
 		defines[definesCount++] = {"COLOR_MULTIPLIER", colorMultiplierString.c_str()};
+	}
+	std::string softClipPointString = std::to_string(driverConfig.customShader.softClipPoint);
+	std::string softClipStrengthString = std::to_string(driverConfig.customShader.softClipStrength);
+
+	if (driverConfig.customShader.softClipEnabled) {
+		defines[definesCount++] = { "SOFT_CLIP", "1" };
+		defines[definesCount++] = { "SOFT_CLIP_POINT", softClipPointString.c_str() };
+		defines[definesCount++] = { "SOFT_CLIP_STRENGTH", softClipStrengthString.c_str() };
 	}
 	if(noDistortion){
 		defines[definesCount++] = {"NO_DISTORTION", "1"};
@@ -1220,6 +1228,9 @@ void ShaderReplacement::CheckSettingsThread(){
 				reloadShaders |= driverConfig.customShader.packedFoveationCellPadding != driverConfigOld.customShader.packedFoveationCellPadding;
 				reloadShaders |= driverConfig.customShader.packedFoveationFoveaPadding != driverConfigOld.customShader.packedFoveationFoveaPadding;
 				reloadShaders |= driverConfig.customShader.packedFoveationFoveaTransition != driverConfigOld.customShader.packedFoveationFoveaTransition;
+				reloadShaders |= driverConfig.customShader.softClipEnabled != driverConfigOld.customShader.softClipEnabled;
+				reloadShaders |= driverConfig.customShader.softClipPoint != driverConfigOld.customShader.softClipPoint;
+				reloadShaders |= driverConfig.customShader.softClipStrength != driverConfigOld.customShader.softClipStrength;
 				if(driverConfig.customShader.srgbColorCorrectionMatrix.size() == 9 && driverConfigOld.customShader.srgbColorCorrectionMatrix.size() == 9){
 					for(int i = 0; i < 9; i++){
 						reloadShaders |= driverConfig.customShader.srgbColorCorrectionMatrix[i] != driverConfigOld.customShader.srgbColorCorrectionMatrix[i];

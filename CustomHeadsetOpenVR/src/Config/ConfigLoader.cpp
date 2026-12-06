@@ -493,6 +493,15 @@ void ConfigLoader::ParseConfig(){
 			if(customShaderData["packedFoveationFoveaTransition"].is_number()){
 				newConfig.customShader.packedFoveationFoveaTransition = customShaderData["packedFoveationFoveaTransition"].get<double>();
 			}
+			if (customShaderData["softClipEnabled"].is_boolean()) {
+				newConfig.customShader.softClipEnabled = customShaderData["softClipEnabled"].get<bool>();
+			}
+			if (customShaderData["softClipPoint"].is_number()) {
+				newConfig.customShader.softClipPoint = customShaderData["softClipPoint"].get<double>();
+			}
+			if (customShaderData["softClipStrength"].is_number()) {
+				newConfig.customShader.softClipStrength = customShaderData["softClipStrength"].get<double>();
+			}
 		}
 		if(data["forceTracking"].is_boolean()){
 			newConfig.forceTracking = data["forceTracking"].get<bool>();
