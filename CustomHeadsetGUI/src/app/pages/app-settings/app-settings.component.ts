@@ -7,9 +7,10 @@ import { FormsModule } from '@angular/forms';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { ResetButtonComponent } from '../../utilities/reset-button/reset-button.component';
+import { FieldTipComponent } from '../../utilities/field-tip/field-tip.component';
 @Component({
   selector: 'app-app-settings',
-  imports: [CommonModule, MatSelectModule, FormsModule, MatDividerModule, MatSlideToggleModule, ResetButtonComponent],
+  imports: [CommonModule, MatSelectModule, FormsModule, MatDividerModule, MatSlideToggleModule, ResetButtonComponent, FieldTipComponent],
   templateUrl: './app-settings.component.html',
   styleUrl: './app-settings.component.scss'
 })

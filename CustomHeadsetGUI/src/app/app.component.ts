@@ -1,4 +1,4 @@
-import { Component, effect, Inject } from '@angular/core';
+import { Component, effect, Inject, OnDestroy } from '@angular/core';
 import { RouterModule, RouterOutlet } from '@angular/router';
 import { MatTabsModule } from '@angular/material/tabs';
 import { DOCUMENT } from '@angular/common';
@@ -9,6 +9,7 @@ import { AppUpdateService } from './services/app-update.service';
 import { PimaxLauncherService } from './services/pimax-launcher.service';
 import { SystemDiagnosticService } from './services/system-diagnostic.service';
 import { vendorUi } from '../environment'
+import { enableDragScroll, DragScrollHandle } from './utilities/drag-scroll';
 
 @Component({
   selector: 'app-root',
@@ -16,7 +17,8 @@ import { vendorUi } from '../environment'
   templateUrl: './app.component.html',
   styleUrl: './app.component.scss'
 })
-export class AppComponent {
+export class AppComponent implements OnDestroy {
+  private dragScrollHandle: DragScrollHandle | null = null;
   navigation = [
     {
       name: $localize`Driver Settings`,
@@ -64,5 +66,21 @@ export class AppComponent {
         }
       }
     });
+
+    effect(() => {
+      const settings = appSettingService.values();
+      const enabled = settings?.dragScroll ?? false;
+      if (enabled && !this.dragScrollHandle) {
+        this.dragScrollHandle = enableDragScroll();
+      } else if (!enabled && this.dragScrollHandle) {
+        this.dragScrollHandle.destroy();
+        this.dragScrollHandle = null;
+      }
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.dragScrollHandle?.destroy();
+    this.dragScrollHandle = null;
   }
 }

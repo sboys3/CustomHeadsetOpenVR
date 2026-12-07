@@ -13,7 +13,8 @@
 //   OverrideSet: json object of the override with an "overrideId" field, sent when an override is added or replaced
 //   OverrideRemoved: json object {"overrideId": ...}, sent when an override is removed
 // Commands that clients can send:
-//   ConfigOverride: json string that is merged on top of the config, unapplied when the client disconnects
+//   ConfigOverride: json string that is merged on top of the config, unapplied when the client disconnects. An empty string unsets the client's override.
+//   Reset: reverts the client the same way disconnecting would, without disconnecting the client: unsets its config override and stops sending it override events
 //   ReceiveOverrides: opt in to receive Override/OverrideRemoved events, all existing overrides are dumped immediately
 //   Ping: responded to with Pong
 class ConfigSocketServer{

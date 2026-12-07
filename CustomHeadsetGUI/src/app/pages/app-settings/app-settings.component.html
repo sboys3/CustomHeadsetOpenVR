@@ -50,6 +50,18 @@
         <mat-slide-toggle [(ngModel)]="settings.advanceMode" (ngModelChange)="saveConfigSettings()"></mat-slide-toggle>
     </div>
 </div>
+<div class="field">
+    <div class="title">
+        <span i18n>Drag to Scroll</span>
+        <app-field-tip i18n-info
+            info="Allows clicking and holding the mouse button and dragging to scroll the page, similar to touch scrolling. Clicks on inputs, buttons, and other interactive elements are not affected."></app-field-tip>
+        <app-reset-button [canReset]="settings.dragScroll!=appSettingService.defaults?.dragScroll"
+            (resetClick)="resetOption('dragScroll')"></app-reset-button>
+    </div>
+    <div class="control">
+        <mat-slide-toggle [(ngModel)]="settings.dragScroll" (ngModelChange)="saveConfigSettings()"></mat-slide-toggle>
+    </div>
+</div>
 @if(settings.advanceMode){
 <div class="field">
     <div class="title">

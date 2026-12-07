@@ -340,12 +340,14 @@
     </div>
 </div>
 }
-@if(typeof defaults.customShader.enablePackedFoveation != "undefined" && advanceMode()){
+@if(settings.customShader.enablePackedFoveation || (typeof defaults.customShader.enablePackedFoveation != "undefined" && advanceMode())){
 <div class="field">
     <div class="title">
         <span i18n>Enable Packed Foveation</span>
-        <app-field-tip i18n-info
-            info="Enables packed foveation Which packs a high resolution foveated image into the buffer between the game and SteamVR. This is a custom non-standard foveation format. This requires the application to pack eye tracking data into the scene texture." />
+        <a href="https://github.com/sboys3/CustomHeadsetOpenVR/wiki/Packed-Foveation" target="_blank" class="info-link">
+            <app-field-tip i18n-info
+                info="Enables packed foveation Which packs a high resolution foveated image into the buffer between the game and SteamVR. This is a custom non-standard foveation format. This requires the application to pack eye tracking data into the scene texture. Click for more information." />
+        </a>
         <app-reset-button [canReset]="settings.customShader.enablePackedFoveation!=defaults.customShader.enablePackedFoveation"
             (resetClick)="nested('customShader').resetOption('enablePackedFoveation')"></app-reset-button>
     </div>
@@ -379,7 +381,7 @@
     <div class="control">
         <input matInput [(ngModel)]="settings.customShader.packedFoveationFoveaTransition" step="1"
             (ngModelChange)="saveConfigSettings()" type="number">
-        <mat-slider max="100" min="0" step="1" showTickMarks>
+        <mat-slider max="100" min="0" step="5" showTickMarks>
             <input matSliderThumb [(ngModel)]="settings.customShader.packedFoveationFoveaTransition"
                 (ngModelChange)="saveConfigSettings()">
         </mat-slider>

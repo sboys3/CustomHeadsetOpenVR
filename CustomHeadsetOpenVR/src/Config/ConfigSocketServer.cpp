@@ -69,7 +69,17 @@ protected:
 	bool OnMessage(SocketClient* client, const std::string& name, const std::string& data) override{
 		DriverLog("ConfigSocketServer: handling socket message %s", name.c_str());
 		if(name == "ConfigOverride"){
-			driverConfigLoader.SetConfigOverride(client->id, data);
+			if(data.empty()){
+				// a blank override unsets the client's override
+				driverConfigLoader.RemoveConfigOverride(client->id);
+			}else{
+				driverConfigLoader.SetConfigOverride(client->id, data);
+			}
+			return true;
+		}
+		if(name == "Reset"){
+			DriverLog("ConfigSocketServer: reset from %s", client->id.c_str());
+			RevertClient(client);
 			return true;
 		}
 		if(name == "ReceiveOverrides"){
@@ -95,13 +105,9 @@ protected:
 		return true;
 	}
 	
-	// unapply the disconnecting client's config override and stop sending it override events
+	// revert the disconnecting client
 	void OnClientDisconnecting(SocketClient* client) override{
-		{
-			std::lock_guard<std::mutex> lock(overrideClientsLock);
-			overrideClients.erase(client);
-		}
-		driverConfigLoader.RemoveConfigOverride(client->id);
+		RevertClient(client);
 	}
 	
 	// seed the last broadcast state so only real changes are sent by the state event monitor
@@ -112,6 +118,15 @@ protected:
 	}
 	
 private:
+	// revert the client the same way disconnecting would: stop sending it override events and remove its config override
+	void RevertClient(SocketClient* client){
+		{
+			std::lock_guard<std::mutex> lock(overrideClientsLock);
+			overrideClients.erase(client);
+		}
+		driverConfigLoader.RemoveConfigOverride(client->id);
+	}
+	
 	// clients that opted in to receive override events via the ReceiveOverrides command
 	std::set<SocketClient*> overrideClients;
 	std::mutex overrideClientsLock;
@@ -263,7 +278,7 @@ static nlohmann::json ParsePackedFoveationValue(const PackedFoveationOption& opt
 // SocketServer subclass for controlling packed foveation. On connection the client is sent a PackedFoveationSupport event listing the supported option events joined by |, followed by the current value of every option. Values are binary: bools are a single byte, ints are 4 little endian bytes and doubles are 8 little endian bytes. Writing an option event applies the value as a customShader config override for that client. Whenever any of the values change, including from applying overrides, the new value is sent back out to all clients. Reset or disconnecting removes the client's override, reverting the values to the base config and effectively disabling packed foveation.
 class PackedFoveationSocketImpl : public SocketServer{
 public:
-	PackedFoveationSocketImpl() : SocketServer("CustomHeadsetFoveation", "foveation"){}
+	PackedFoveationSocketImpl() : SocketServer("PackedFoveation", "foveation"){}
 	
 	// broadcast the packed foveation option events to all connected clients, but only for the values that have changed since the last broadcast.
 	void BroadcastValuesIfChanged(){
@@ -292,12 +307,8 @@ protected:
 	bool OnMessage(SocketClient* client, const std::string& name, const std::string& data) override{
 		if(name == "Reset"){
 			DriverLog("PackedFoveationSocketServer: reset from %s", client->id.c_str());
-			{
-				std::lock_guard<std::mutex> lock(valuesLock);
-				clientOverrides.erase(client);
-			}
 			// removing the override reverts the config and broadcasts the reverted values
-			driverConfigLoader.RemoveConfigOverride(client->id);
+			RevertClient(client);
 			return true;
 		}
 		const PackedFoveationOption* option = FindPackedFoveationOption(name);
@@ -325,13 +336,9 @@ protected:
 		return true;
 	}
 	
-	// remove the disconnecting client's override, reverting its values to the base config
+	// revert the disconnecting client
 	void OnClientDisconnecting(SocketClient* client) override{
-		{
-			std::lock_guard<std::mutex> lock(valuesLock);
-			clientOverrides.erase(client);
-		}
-		driverConfigLoader.RemoveConfigOverride(client->id);
+		RevertClient(client);
 	}
 	
 	// seed the last sent values so only real changes are broadcast
@@ -343,6 +350,15 @@ protected:
 	}
 	
 private:
+	// revert the client the same way disconnecting would: remove its per-client override values and its config override, reverting the values to the base config
+	void RevertClient(SocketClient* client){
+		{
+			std::lock_guard<std::mutex> lock(valuesLock);
+			clientOverrides.erase(client);
+		}
+		driverConfigLoader.RemoveConfigOverride(client->id);
+	}
+	
 	// per client customShader override containing only the values the client has explicitly written
 	std::map<SocketClient*, nlohmann::ordered_json> clientOverrides;
 	// the last value sent for each option event, used to detect changes

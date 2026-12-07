@@ -69,6 +69,7 @@ protected:
 	void GetHmdButtonsState(bool& systemButton, bool& doubleTap);
 
 private:
+	// function for children to override to use the pvr thread
 	virtual void RunPvrBackground() {}
 #ifdef PVR_EXISTS
 	void EyeTrackingThread();

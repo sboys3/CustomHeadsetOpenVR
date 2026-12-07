@@ -7,10 +7,6 @@
 #include "../Config/ConfigLoader.h"
 
 
-#ifdef PVR_EXISTS
-	#include "C:/Program Files/Pimax/Sdk/Include/PVR_API.h"
-#endif
-
 #include <windows.h>
 #include <string>
 

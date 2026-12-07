@@ -232,6 +232,7 @@ export type AppSetting = {
   launchPimaxOnStartup: boolean;
   lastPimaxLaunchMethod: 'steamvr' | 'legacy';
   installMethod: 'auto' | 'register' | 'copy';
+  dragScroll: boolean;
   packedFoveationWarningAcknowledged?: boolean;
 }
 
