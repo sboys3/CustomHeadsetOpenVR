@@ -108,6 +108,9 @@ export type CustomShaderConfig = {
   packedFoveationCellPadding: number;
   packedFoveationFoveaPadding: number;
   packedFoveationFoveaTransition: number;
+  softClipEnabled: boolean;
+  softClipPoint: number;
+  softClipStrength: number;
 }
 
 /**

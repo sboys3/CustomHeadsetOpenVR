@@ -836,6 +836,57 @@
     </div>
 </div>
 }
+@if(defaults.customShader.softClipEnabled != undefined){
+<div class="field">
+    <div class="title">
+        <span i18n>Soft Clip</span>
+        <app-field-tip i18n-info
+            info="Enables luminance-based soft clipping for highlights. This smoothly compresses bright image areas to prevent loss of details in areas where the image would be blown out by custom shader effects. This is particularly useful when using Color Tint V (Value) values above 1.0 or when using high contrast." />
+        <app-reset-button [canReset]="settings.customShader.softClipEnabled!=defaults.customShader.softClipEnabled"
+            (resetClick)="nested('customShader').resetOption('softClipEnabled')"></app-reset-button>
+    </div>
+    <div class="control">
+        <mat-slide-toggle [(ngModel)]="settings.customShader.softClipEnabled"
+            (ngModelChange)="saveConfigSettings()"></mat-slide-toggle>
+    </div>
+</div>
+}
+@if(settings.customShader.softClipEnabled){
+<div class="field">
+    <div class="title">
+        <span i18n>Soft Clip Point</span>
+        <app-field-tip i18n-info
+            info="The luminance threshold where highlight compression begins. Values below this threshold are unaffected. Lowering the value gives more space within the brightness curve for bright details but decreases the overall brightness." />
+        <app-reset-button [canReset]="settings.customShader.softClipPoint!=defaults.customShader.softClipPoint"
+            (resetClick)="nested('customShader').resetOption('softClipPoint')"></app-reset-button>
+    </div>
+    <div class="control">
+        <input matInput [(ngModel)]="settings.customShader.softClipPoint" step="1"
+            (ngModelChange)="saveConfigSettings()" type="number">
+        <mat-slider max="100" min="0" step="1" showTickMarks>
+            <input matSliderThumb [(ngModel)]="settings.customShader.softClipPoint"
+                (ngModelChange)="saveConfigSettings()">
+        </mat-slider>
+    </div>
+</div>
+<div class="field">
+    <div class="title">
+        <span i18n>Soft Clip Strength</span>
+        <app-field-tip i18n-info
+            info="Controls the intensity of the highlight compression. 0 means no compression, 100 means full compression. Intermediate values blend between the original and compressed luminance." />
+        <app-reset-button [canReset]="settings.customShader.softClipStrength!=defaults.customShader.softClipStrength"
+            (resetClick)="nested('customShader').resetOption('softClipStrength')"></app-reset-button>
+    </div>
+    <div class="control">
+        <input matInput [(ngModel)]="settings.customShader.softClipStrength" step="1"
+            (ngModelChange)="saveConfigSettings()" type="number">
+        <mat-slider max="100" min="0" step="1" showTickMarks>
+            <input matSliderThumb [(ngModel)]="settings.customShader.softClipStrength"
+                (ngModelChange)="saveConfigSettings()">
+        </mat-slider>
+    </div>
+</div>
+}
 @if(showMeganeX8K){
 <div class="field">
     <div class="title">

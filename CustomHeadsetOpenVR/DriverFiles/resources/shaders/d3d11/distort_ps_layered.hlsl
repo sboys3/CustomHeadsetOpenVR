@@ -1130,6 +1130,26 @@ OutputStruct main(in InputStruct IN)
 	}
 	#endif
 	
+	// luminance-based soft clipping for highlights
+	#ifdef SOFT_CLIP
+	float luminance = dot(max(col.rgb, 0.0), float3(0.2126, 0.7152, 0.0722));
+	float clippedLuminance = luminance;
+	if (luminance > SOFT_CLIP_POINT){
+		clippedLuminance = SOFT_CLIP_POINT
+			+ (1.0 - SOFT_CLIP_POINT)
+			* (1.0 - exp(
+				-(luminance - SOFT_CLIP_POINT)
+				/ (1.0 - SOFT_CLIP_POINT)
+			));
+	}
+	if (luminance > 0.00001){
+		// preserve color ratios
+		float3 sofClippedRGB = col.rgb * (clippedLuminance / luminance);
+		// pre-clip colors that values above 1 can be blended
+		float3 hardClipedRGB = min(col.rgb, float3(1,1,1));
+		col.rgb = lerp(hardClipedRGB, sofClippedRGB, SOFT_CLIP_STRENGTH);
+	}
+	#endif
 	
 	#ifdef MURA_CORRECTION
 	#ifndef DISABLE_MURA_CORRECTION

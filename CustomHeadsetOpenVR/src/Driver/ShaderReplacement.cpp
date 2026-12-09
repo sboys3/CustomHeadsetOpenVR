@@ -436,9 +436,37 @@ static std::string DecodeShaderAndWriteProcessedFile(std::string sourceShaderNam
     // Create temp directory within the shader folder
     std::string shaderPath = getShaderPath();
     std::string tempDir = shaderPath + "temp/";
-    if(!std::filesystem::exists(tempDir)){
-        std::filesystem::create_directories(tempDir);
-        DriverLog("Created temp directory: %s", tempDir.c_str());
+    bool tempDirCreated = false;
+    try{
+        if(!std::filesystem::exists(tempDir)){
+            std::filesystem::create_directories(tempDir);
+            DriverLog("Created temp directory: %s", tempDir.c_str());
+        }
+        tempDirCreated = true;
+    }catch(const std::exception& e){
+        DriverLog("Failed to create shader temp directory: %s, error: %s", tempDir.c_str(), e.what());
+    }
+    
+    // If temp directory creation failed, try user's temp directory instead
+    if(!tempDirCreated){
+        try{
+            std::filesystem::path userTempPath = std::filesystem::temp_directory_path() / "CustomHeadsetShaders";
+            std::string userTempDir = userTempPath.string() + "/";
+            if(!std::filesystem::exists(userTempDir)){
+                std::filesystem::create_directories(userTempDir);
+                DriverLog("Created user shader temp directory: %s", userTempDir.c_str());
+            }
+            tempDir = userTempDir;
+            tempDirCreated = true;
+        }catch(const std::exception& e){
+            DriverLog("Failed to create user shader temp directory, error: %s", e.what());
+        }
+    }
+    
+    // Fail early if neither temp directory could be created
+    if(!tempDirCreated){
+        DriverLog("Failed to create any temp directory, cannot write processed shader file");
+        return "";
     }
     
     // Create output path: temp/<original-shader-name>.processed.hlsl
@@ -556,7 +584,7 @@ Bytecode DistortionShader(bool muraCorrection = false, bool noDistortion = false
 	std::string fullProcessedPath = DecodeShaderAndWriteProcessedFile("distort_ps_layered.hlsl", originalShaderName, &identifierString);
 	
 	// create defines for shader settings
-	D3D_SHADER_MACRO defines[80] = {};
+	D3D_SHADER_MACRO defines[100] = {};
 	int definesCount = 0;
 	
 	if(driverConfigLoader.info.connectedHeadset == Config::HeadsetType::MeganeX8K){
@@ -869,6 +897,17 @@ Bytecode DistortionShader(bool muraCorrection = false, bool noDistortion = false
 	if(driverConfig.customShader.colorMultiplier.r != 1.0 || driverConfig.customShader.colorMultiplier.g != 1.0 || driverConfig.customShader.colorMultiplier.b != 1.0) {
 		colorMultiplierString = std::to_string(driverConfig.customShader.colorMultiplier.r) + ", " + std::to_string(driverConfig.customShader.colorMultiplier.g) + ", " + std::to_string(driverConfig.customShader.colorMultiplier.b);
 		defines[definesCount++] = {"COLOR_MULTIPLIER", colorMultiplierString.c_str()};
+	}
+	// Convert from 0-100 range to 0-1 range for shader
+	double softClipPointNormalized = driverConfig.customShader.softClipPoint / 100.0;
+	double softClipStrengthNormalized = driverConfig.customShader.softClipStrength / 100.0;
+	std::string softClipPointString = std::to_string(softClipPointNormalized);
+	std::string softClipStrengthString = std::to_string(softClipStrengthNormalized);
+
+	if (driverConfig.customShader.softClipEnabled) {
+		defines[definesCount++] = { "SOFT_CLIP", "1" };
+		defines[definesCount++] = { "SOFT_CLIP_POINT", softClipPointString.c_str() };
+		defines[definesCount++] = { "SOFT_CLIP_STRENGTH", softClipStrengthString.c_str() };
 	}
 	if(noDistortion){
 		defines[definesCount++] = {"NO_DISTORTION", "1"};
@@ -1231,6 +1270,9 @@ void ShaderReplacement::CheckSettingsThread(){
 				reloadShaders |= driverConfig.customShader.packedFoveationCellPadding != driverConfigOld.customShader.packedFoveationCellPadding;
 				reloadShaders |= driverConfig.customShader.packedFoveationFoveaPadding != driverConfigOld.customShader.packedFoveationFoveaPadding;
 				reloadShaders |= driverConfig.customShader.packedFoveationFoveaTransition != driverConfigOld.customShader.packedFoveationFoveaTransition;
+				reloadShaders |= driverConfig.customShader.softClipEnabled != driverConfigOld.customShader.softClipEnabled;
+				reloadShaders |= driverConfig.customShader.softClipPoint != driverConfigOld.customShader.softClipPoint;
+				reloadShaders |= driverConfig.customShader.softClipStrength != driverConfigOld.customShader.softClipStrength;
 				if(driverConfig.customShader.srgbColorCorrectionMatrix.size() == 9 && driverConfigOld.customShader.srgbColorCorrectionMatrix.size() == 9){
 					for(int i = 0; i < 9; i++){
 						reloadShaders |= driverConfig.customShader.srgbColorCorrectionMatrix[i] != driverConfigOld.customShader.srgbColorCorrectionMatrix[i];

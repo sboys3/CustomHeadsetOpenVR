@@ -139,6 +139,12 @@ struct CustomShaderConfig{
 	double packedFoveationFoveaPadding = 1.01;
 	// width of the blend between the foveated region and the background in percentage
 	double packedFoveationFoveaTransition = 20;
+	// soft clipping for highlights
+	bool softClipEnabled = false;
+	// at what point the brightness starts to get compressed to preserve highlights (0-100)
+	double softClipPoint = 80;
+	// how heavily the range is compressed (0-100)
+	double softClipStrength = 50;
 };
 
 
