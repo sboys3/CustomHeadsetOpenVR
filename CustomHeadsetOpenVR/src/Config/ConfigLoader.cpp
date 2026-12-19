@@ -493,6 +493,9 @@ void ConfigLoader::ParseConfig(){
 			if(customShaderData["packedFoveationFoveaTransition"].is_number()){
 				newConfig.customShader.packedFoveationFoveaTransition = customShaderData["packedFoveationFoveaTransition"].get<double>();
 			}
+			if(customShaderData["packedFoveationDataPixelSize"].is_number()){
+				newConfig.customShader.packedFoveationDataPixelSize = customShaderData["packedFoveationDataPixelSize"].get<int>();
+			}
 			if (customShaderData["softClipEnabled"].is_boolean()) {
 				newConfig.customShader.softClipEnabled = customShaderData["softClipEnabled"].get<bool>();
 			}
@@ -511,6 +514,9 @@ void ConfigLoader::ParseConfig(){
 		}
 		if(data["takeCompositorScreenshots"].is_boolean()){
 			newConfig.takeCompositorScreenshots = data["takeCompositorScreenshots"].get<bool>();
+		}
+		if(data["enableRenderDocServerFrameCapture"].is_boolean()){
+			newConfig.enableRenderDocServerFrameCapture = data["enableRenderDocServerFrameCapture"].get<bool>();
 		}
 		if(data["onlyHandlePrivateFunctionality"].is_boolean()){
 			newConfig.onlyHandlePrivateFunctionality = data["onlyHandlePrivateFunctionality"].get<bool>();
@@ -777,6 +783,7 @@ void ConfigLoader::WriteInfo(){
 					{"packedFoveationCellPadding", defaultSettings.customShader.packedFoveationCellPadding},
 					{"packedFoveationFoveaPadding", defaultSettings.customShader.packedFoveationFoveaPadding},
 					{"packedFoveationFoveaTransition", defaultSettings.customShader.packedFoveationFoveaTransition},
+					{"packedFoveationDataPixelSize", defaultSettings.customShader.packedFoveationDataPixelSize},
 					{"softClipEnabled", defaultSettings.customShader.softClipEnabled},
 					{"softClipPoint", defaultSettings.customShader.softClipPoint},
 					{"softClipStrength", defaultSettings.customShader.softClipStrength},
@@ -784,6 +791,7 @@ void ConfigLoader::WriteInfo(){
 				{"forceTracking", defaultSettings.forceTracking},
 				{"forceTrackingHeadsetOnly", defaultSettings.forceTrackingHeadsetOnly},
 				{"takeCompositorScreenshots", defaultSettings.takeCompositorScreenshots},
+				{"enableRenderDocServerFrameCapture", defaultSettings.enableRenderDocServerFrameCapture},
 				{"onlyHandlePrivateFunctionality", defaultSettings.onlyHandlePrivateFunctionality},
 				// {"watchDistortionProfiles", defaultSettings.watchDistortionProfiles}
 			}},

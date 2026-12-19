@@ -40,6 +40,7 @@
     <ClInclude Include="src\Helpers\PimaxCamera.h" />
     <ClInclude Include="src\HiddenArea\HiddenArea.h" />
     <ClInclude Include="src\Helpers\AAPVRBlocker.h" />
+    <ClInclude Include="src\Helpers\RenderDocHelper.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="..\ThirdParty\easywsclient\easywsclient.cpp" />
@@ -83,6 +84,7 @@
     <ClCompile Include="src\Helpers\EyeTrackingOutput.cpp" />
     <ClCompile Include="src\Helpers\AAPVRBlocker.cpp" />
     <ClCompile Include="src\Helpers\MiscHelper.cpp" />
+    <ClCompile Include="src\Helpers\RenderDocHelper.cpp" />
     <ClCompile Include="src\Helpers\PimaxCommon.cpp" />
     <ClCompile Include="src\Helpers\PimaxHandTracking.cpp" />
     <ClCompile Include="src\Helpers\PimaxCamera.cpp" />

@@ -139,6 +139,8 @@ struct CustomShaderConfig{
 	double packedFoveationFoveaPadding = 1.01;
 	// width of the blend between the foveated region and the background in percentage
 	double packedFoveationFoveaTransition = 20;
+	// pixel size of the packed foveation data
+	int packedFoveationDataPixelSize = 5;
 	// soft clipping for highlights
 	bool softClipEnabled = false;
 	// at what point the brightness starts to get compressed to preserve highlights (0-100)
@@ -741,6 +743,9 @@ public:
 	
 	// if the screenshot requests should cause full compositor debug screenshots to be taken
 	bool takeCompositorScreenshots = false;
+
+	// triggers a render doc capture in VR server when flipped to true
+	bool enableRenderDocServerFrameCapture = false;
 	
 	// makes the diver only do things related to closed source functionality if it exits
 	// this allows for a driver built from source to run along side the driver with proprietary code
