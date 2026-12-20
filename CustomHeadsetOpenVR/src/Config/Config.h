@@ -3,6 +3,8 @@
 #include <vector>
 #include <mutex>
 #include <tuple>
+#include <atomic>
+#include <cstdint>
 
 #if !defined(VENDOR_PIMAX) && !defined(VENDOR_SHIFTALL)
 #define VENDOR_NEUTRAL
@@ -49,6 +51,11 @@ struct StationaryDimmingConfig{
 	double brightenSeconds = 5;
 };
 
+
+struct PoseSmoothingConfig {
+	bool enable = false;
+	double sensitivity = 0.0;
+};
 
 struct CustomShaderConfig{
 	// if shaders should be replaced in the compositor
@@ -715,6 +722,7 @@ public:
 	GeneralHeadsetConfig generalHeadset = {};
 	
 	CustomShaderConfig customShader = {};
+	PoseSmoothingConfig poseSmoothing = {};
 	
 	
 	class LighthouseOverride{
@@ -804,6 +812,7 @@ extern Config defaultDriverConfig;
 
 // lock for the config to prevent updates while reading
 extern std::mutex driverConfigLock;
+extern std::atomic<uint32_t> driverConfigGeneration;
 
 // version of the application
 extern std::string driverVersion;

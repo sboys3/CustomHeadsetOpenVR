@@ -8,6 +8,11 @@ export type DistortionProfileConfig = {
   distortionsRed: number[];
   distortionsBlue: number[];
 };
+
+export type PoseSmoothingConfig = {
+  enable: boolean;
+  sensitivity: number;
+};
 /**
  * See the c++ documentation for documentation on what the settings are for
  */
@@ -28,6 +33,7 @@ export type Settings = {
   pimaxArtisan: PimaxArtisanConfig,
   generalHeadset: GeneralHeadsetConfig,
   customShader: CustomShaderConfig,
+  poseSmoothing: PoseSmoothingConfig,
   forceTracking: boolean,
   forceTrackingHeadsetOnly: boolean,
   takeCompositorScreenshots: boolean,
