@@ -1694,6 +1694,26 @@
         <source>Vertical field of view of the foveation camera in degrees. This controls how much of the scene is visible in the foveated region. This must match the application settings.</source>
         <target state="translated">注視點渲染攝影機的垂直視野角度（度）。這控制注視點區域中可見的場景範圍。這必須與應用程式設定一致。</target>
       </trans-unit>
+      <trans-unit id="controllerSmoothingLabel" datatype="html">
+        <source>Controller Smoothing</source>
+        <target state="translated">控制器平滑化</target>
+      </trans-unit>
+      <trans-unit id="controllerSmoothingDescription" datatype="html">
+        <source>Reduces small, rapid tracking jitter on both controllers.</source>
+        <target state="translated">降低左右控制器上細微且快速的追蹤抖動。</target>
+      </trans-unit>
+      <trans-unit id="controllerSmoothingStrengthLabel" datatype="html">
+        <source>Smoothing Strength</source>
+        <target state="translated">平滑化強度</target>
+      </trans-unit>
+      <trans-unit id="controllerSmoothingStrengthDescription" datatype="html">
+        <source>Controls how strongly the filter reduces tracking jitter. Higher values apply stronger smoothing.</source>
+        <target state="translated">控制濾波器降低追蹤抖動的強度。數值越高，平滑效果越強。</target>
+      </trans-unit>
+      <trans-unit id="941728019875035935" datatype="html">
+        <source>Smoothing</source>
+        <target state="translated">平滑化</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

@@ -1694,6 +1694,26 @@
         <source>Vertical field of view of the foveation camera in degrees. This controls how much of the scene is visible in the foveated region. This must match the application settings.</source>
         <target state="translated">注視ポイントレンダリングカメラの垂直視野角（度）。注視領域に表示されるシーンの範囲を制御します。アプリケーションの設定と一致する必要があります。</target>
       </trans-unit>
+      <trans-unit id="controllerSmoothingLabel" datatype="html">
+        <source>Controller Smoothing</source>
+        <target state="translated">コントローラーのスムージング</target>
+      </trans-unit>
+      <trans-unit id="controllerSmoothingDescription" datatype="html">
+        <source>Reduces small, rapid tracking jitter on both controllers.</source>
+        <target state="translated">左右両方のコントローラーで発生する、小さく急速なトラッキングの揺れを抑えます。</target>
+      </trans-unit>
+      <trans-unit id="controllerSmoothingStrengthLabel" datatype="html">
+        <source>Smoothing Strength</source>
+        <target state="translated">スムージングの強さ</target>
+      </trans-unit>
+      <trans-unit id="controllerSmoothingStrengthDescription" datatype="html">
+        <source>Controls how strongly the filter reduces tracking jitter. Higher values apply stronger smoothing.</source>
+        <target state="translated">フィルターがトラッキングの揺れをどの程度抑えるかを調整します。値が高いほど、より強く平滑化されます。</target>
+      </trans-unit>
+      <trans-unit id="941728019875035935" datatype="html">
+        <source>Smoothing</source>
+        <target state="translated">スムージング</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

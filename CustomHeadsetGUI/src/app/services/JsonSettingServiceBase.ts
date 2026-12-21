@@ -23,6 +23,7 @@ export abstract class JsonSettingServiceBase<T> {
     protected _readFileError = signal<FileReadError | undefined>(undefined);
     public readFileError = this._readFileError.asReadonly();
     public defaults?: T;
+    protected normalizeSettingValue(value: unknown): unknown { return value; }
     public get filePath() {
         return this._filePath;
     }
@@ -70,7 +71,9 @@ export abstract class JsonSettingServiceBase<T> {
                 if (await exists(this._filePath)) {
                     try {
                         const copiedDefaults = deepCopy(this.defaults);
-                        this._values.set(deepMerge(copiedDefaults as any, JSON.parse(cleanJsonComments(await readTextFile(this._filePath)))));
+                        const rawValue = this.normalizeSettingValue(JSON.parse(cleanJsonComments(await readTextFile(this._filePath))));
+                        const mergedValue = deepMerge(copiedDefaults as any, rawValue as any);
+                        this._values.set(this.normalizeSettingValue(mergedValue) as T);
                         this._readFileError.set(undefined);
                         return true;
                     } catch (e) {
@@ -94,7 +97,10 @@ export abstract class JsonSettingServiceBase<T> {
 
     async save(values: T) {
         await this._initTask;
-        this.debouncedFileWriter.save(JSON.stringify(deepCopy(values, this.defaults ?? {}), undefined, 4));
-        this._values.set(Object.assign({}, values))
+        const normalized = this.normalizeSettingValue(values);
+        const copied = deepCopy(normalized, this.defaults ?? {});
+        const finalValue = this.normalizeSettingValue(copied);
+        this.debouncedFileWriter.save(JSON.stringify(finalValue, undefined, 4));
+        this._values.set(Object.assign({}, finalValue as T));
     }
 }

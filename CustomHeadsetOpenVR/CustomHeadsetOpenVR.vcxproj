@@ -57,6 +57,7 @@
     <ClCompile Include="..\ThirdParty\zlib\trees.c" />
     <ClCompile Include="..\ThirdParty\zlib\uncompr.c" />
     <ClCompile Include="src\Config\Config.cpp" />
+    <ClCompile Include="src\Tracking\PoseStabilizer.cpp" />
     <ClCompile Include="src\Config\ConfigLoader.cpp" />
     <ClCompile Include="src\Distortion\DistortionProfileConstructor.cpp" />
     <ClCompile Include="src\Distortion\PimaxDistortionProfile.cpp" />

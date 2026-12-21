@@ -1267,6 +1267,21 @@
       <trans-unit id="2876406785295032123" datatype="html">
         <source>Vertical field of view of the foveation camera in degrees. This controls how much of the scene is visible in the foveated region. This must match the application settings.</source>
       </trans-unit>
+      <trans-unit id="controllerSmoothingLabel" datatype="html">
+        <source>Controller Smoothing</source>
+      </trans-unit>
+      <trans-unit id="controllerSmoothingDescription" datatype="html">
+        <source>Reduces small, rapid tracking jitter on both controllers.</source>
+      </trans-unit>
+      <trans-unit id="controllerSmoothingStrengthLabel" datatype="html">
+        <source>Smoothing Strength</source>
+      </trans-unit>
+      <trans-unit id="controllerSmoothingStrengthDescription" datatype="html">
+        <source>Controls how strongly the filter reduces tracking jitter. Higher values apply stronger smoothing.</source>
+      </trans-unit>
+      <trans-unit id="941728019875035935" datatype="html">
+        <source>Smoothing</source>
+      </trans-unit>
       <trans-unit id="4247086702266034091" datatype="html">
         <source>Horizontal field of view of the foveation camera in degrees. This controls how much of the scene is visible in the foveated region. This must match the application settings.</source>
       </trans-unit>
