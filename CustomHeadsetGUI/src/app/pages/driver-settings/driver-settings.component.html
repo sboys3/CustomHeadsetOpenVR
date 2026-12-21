@@ -93,6 +93,9 @@
                   @if(tab.type === 'PimaxArtisan') {
                     <app-pimax-artisan (navigateToGeneralTab)="switchToGeneralTab()" />
                   }
+                  @if(tab.type === 'PimaxGeneric') {
+                    <app-pimax-generic (navigateToGeneralTab)="switchToGeneralTab()" />
+                  }
                 </div>
               </ng-template>
             </mat-tab>

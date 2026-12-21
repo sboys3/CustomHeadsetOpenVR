@@ -1,4 +1,4 @@
-import { Component, ChangeDetectorRef, effect, inject } from '@angular/core';
+import { Component, ChangeDetectorRef, effect, inject, input } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
@@ -18,6 +18,9 @@ export class PimaxLauncherComponent {
   private ass = inject(AppSettingService);
   private launcher = inject(PimaxLauncherService);
   private cdr = inject(ChangeDetectorRef);
+
+  // hide the legacy standalone (non OpenPort) lighthouse launch for headsets that can't use it
+  noStandalone = input<boolean>(false);
 
   public advanceMode = this.ass.values()?.advanceMode ?? false;
   public launchPimaxOnStartup = this.ass.values()?.launchPimaxOnStartup ?? false;

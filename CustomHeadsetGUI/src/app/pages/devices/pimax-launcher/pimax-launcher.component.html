@@ -5,13 +5,17 @@
       <mat-icon>play_arrow</mat-icon>
       <span i18n>Launch SteamVR</span>
     </button>
+    @if(!noStandalone()){
     <button mat-raised-button mat-stroked-button [color]="isLaunching() ? 'warn' : 'primary'" (click)="onLaunchHeadset()">
       <mat-icon>{{ isLaunching() ? 'stop' : 'play_arrow' }}</mat-icon>
       <span i18n>{{ isLaunching() ? 'Cancel Launch' : 'Legacy Lighthouse Launch' }}</span>
     </button>
+    }
   </div>
+  @if(!noStandalone()){
   <p class="launch-info legacy-desc" i18n>Legacy Lighthouse Launch is for running Lighthouse Pimax headsets on Pimax Play without OpenPort. When using OpenPort, just launch SteamVR.</p>
   <p class="launch-info" i18n>It has been {{ daysSinceDreamAirBlocked }} days since the Lighthouse headsets could start without Pimax Play if Pimax allowed it for everyone.</p>
+  }
   @if(advanceMode || launchPimaxOnStartup){
   <!-- @if(launchPimaxOnStartup){ -->
   <div class="launch-startup-toggle">

@@ -81,6 +81,7 @@ void BaseHeadsetShim::PosTrackedDeviceActivate(uint32_t &unObjectId, vr::EVRInit
 			case Config::HeadsetType::Pimax8KX:
 			case Config::HeadsetType::Pimax8KPlus:
 			case Config::HeadsetType::PimaxArtisan:
+			case Config::HeadsetType::PimaxGeneric:
 				folderName = "crystal";
 				break;
 		}

@@ -320,6 +320,10 @@ void ConfigLoader::ParseConfig(){
 			json headsetData = data["pimaxArtisan"];
 			parseBaseHeadsetConfig(headsetData, newConfig.pimaxArtisan);
 		}
+		if(data["pimaxGeneric"].is_object()){
+			json headsetData = data["pimaxGeneric"];
+			parseBaseHeadsetConfig(headsetData, newConfig.pimaxGeneric);
+		}
 		if(data["generalHeadset"].is_object()){
 			json generalHeadsetData = data["generalHeadset"];
 			if(generalHeadsetData["useViveBluetooth"].is_boolean()){
@@ -721,6 +725,7 @@ void ConfigLoader::WriteInfo(){
 				{"pimax8KX", baseHeadsetInfo(defaultSettings.pimax8KX)},
 				{"pimax8KPlus", baseHeadsetInfo(defaultSettings.pimax8KPlus)},
 				{"pimaxArtisan", baseHeadsetInfo(defaultSettings.pimaxArtisan)},
+				{"pimaxGeneric", baseHeadsetInfo(defaultSettings.pimaxGeneric)},
 				{"generalHeadset", {
 					{"useViveBluetooth", defaultSettings.generalHeadset.useViveBluetooth},
 					{"lighthouseCalibrationDeviceOverride", defaultSettings.generalHeadset.lighthouseCalibrationDeviceOverride},

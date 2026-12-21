@@ -12,6 +12,7 @@ import { CrystalOgComponent } from '../devices/crystal-og/crystal-og.component';
 import { Pimax8KComponent } from '../devices/pimax-8k/pimax-8k.component';
 import { Pimax5KComponent } from '../devices/pimax-5k/pimax-5k.component';
 import { PimaxArtisanComponent } from '../devices/pimax-artisan/pimax-artisan.component';
+import { PimaxGenericComponent } from '../devices/pimax-generic/pimax-generic.component';
 import { MatTabsModule } from '@angular/material/tabs';
 import { GeneralComponent } from '../devices/general/general.component';
 import { HeadsetType, HeadsetType as HeadsetTypeEnum, Settings } from '../../services/JsonFileDefines';
@@ -55,13 +56,14 @@ export interface TabGroup {
         Pimax8KComponent,
         Pimax5KComponent,
         PimaxArtisanComponent,
+        PimaxGenericComponent,
         GeneralComponent,
         MatTabsModule,
         MatIconModule,
         MatButtonModule,
         CommonModule
     ],
-    providers: [MeganexX8KComponent, DreamAirComponent, DreamAirSeComponent, CrystalSuperMicroOledComponent, CrystalSuper50PpdComponent, CrystalSuper57PpdComponent, CrystalSuperUltrawideComponent, CrystalLightComponent, CrystalOgComponent, Pimax8KComponent, Pimax5KComponent, PimaxArtisanComponent],
+    providers: [MeganexX8KComponent, DreamAirComponent, DreamAirSeComponent, CrystalSuperMicroOledComponent, CrystalSuper50PpdComponent, CrystalSuper57PpdComponent, CrystalSuperUltrawideComponent, CrystalLightComponent, CrystalOgComponent, Pimax8KComponent, Pimax5KComponent, PimaxArtisanComponent, PimaxGenericComponent],
     templateUrl: './driver-settings.component.html',
     styleUrl: './driver-settings.component.scss',
     changeDetection: ChangeDetectionStrategy.OnPush
@@ -151,6 +153,7 @@ export class DriverSettingsComponent implements OnInit, OnDestroy {
             availableTabs.push({ type: 'Pimax8K', headsetType: HeadsetType.Pimax8KX, label: $localize`Pimax 8K Series`, group: $localize`P2 Series` })
             availableTabs.push({ type: 'Pimax5K', headsetType: HeadsetType.Pimax5KPlus, label: $localize`Pimax 5K Series`, group: $localize`P2 Series` })
             availableTabs.push({ type: 'PimaxArtisan', headsetType: HeadsetType.PimaxArtisan, label: $localize`Pimax Artisan`, group: $localize`P2 Series` })
+            availableTabs.push({ type: 'PimaxGeneric', headsetType: HeadsetType.PimaxGeneric, label: $localize`Unknown Pimax`, group: $localize`P2 Series` })
         }else{
             // disable when not shown
             onSettingsAvailable((settings) => {
@@ -165,6 +168,7 @@ export class DriverSettingsComponent implements OnInit, OnDestroy {
                 settings.pimax5KPlus.enable = false
                 settings.pimax8KX.enable = false
                 settings.pimaxArtisan.enable = false
+                settings.pimaxGeneric.enable = false
                 this.dss.save(settings)
             })
         }

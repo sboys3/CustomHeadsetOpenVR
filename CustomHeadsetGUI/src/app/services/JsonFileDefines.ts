@@ -26,6 +26,7 @@ export type Settings = {
   pimax8KX: Pimax8KXConfig,
   pimax8KPlus: Pimax8KPlusConfig,
   pimaxArtisan: PimaxArtisanConfig,
+  pimaxGeneric: PimaxGenericConfig,
   generalHeadset: GeneralHeadsetConfig,
   customShader: CustomShaderConfig,
   forceTracking: boolean,
@@ -108,6 +109,7 @@ export type CustomShaderConfig = {
   packedFoveationCellPadding: number;
   packedFoveationFoveaPadding: number;
   packedFoveationFoveaTransition: number;
+  packedFoveationDataPixelSize: number;
   softClipEnabled: boolean;
   softClipPoint: number;
   softClipStrength: number;
@@ -219,6 +221,10 @@ export type PimaxArtisanConfig = BaseHeadsetConfig & {
   // PimaxArtisan-specific fields can be added here if needed
 };
 
+export type PimaxGenericConfig = BaseHeadsetConfig & {
+  // PimaxGeneric-specific fields can be added here if needed
+};
+
 export type GeneralHeadsetConfig = {
   useViveBluetooth: boolean;
   lighthouseCalibrationDeviceOverride: string;
@@ -230,7 +236,7 @@ export type AppSetting = {
   colorScheme: 'system' | 'dark' | 'light' | 'evo';
   updateMode: 'replace' | 'rewrite';
   advanceMode: boolean;
-  defaultSettingsTab: 'auto' | 'General' | 'MeganeX8K' | 'DreamAir' | 'DreamAirSE' | 'CrystalSuperMicroOLED' | 'Pimax8KX';
+  defaultSettingsTab: 'auto' | 'General' | 'MeganeX8K' | 'DreamAir' | 'DreamAirSE' | 'CrystalSuperMicroOLED' | 'Pimax8KX' | 'PimaxGeneric';
   showIncompatibleProfiles: boolean;
   launchPimaxOnStartup: boolean;
   lastPimaxLaunchMethod: 'steamvr' | 'legacy';
@@ -254,9 +260,11 @@ export const HeadsetType = {
   CrystalOG: 15,
   Pimax5KSuper: 16,
   Pimax5KPlus: 17,
-  Pimax8KX: 18,
-  Pimax8KPlus: 19,
-  PimaxArtisan: 20,
+  Pimax5KXR: 18,
+  Pimax8KX: 19,
+  Pimax8KPlus: 20,
+  PimaxArtisan: 21,
+  PimaxGeneric: 22,
 } as const;
 
 export type HeadsetType = typeof HeadsetType[keyof typeof HeadsetType];
