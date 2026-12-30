@@ -173,6 +173,7 @@ static const PackedFoveationOption packedFoveationOptions[] = {
 	{"FoveaPadding", "packedFoveationFoveaPadding", PackedFoveationValueType::Double},
 	{"DataThreshold", "packedFoveationDataThreshold", PackedFoveationValueType::Double},
 	{"FoveaTransition", "packedFoveationFoveaTransition", PackedFoveationValueType::Double},
+	{"DataPixelSize", "packedFoveationDataPixelSize", PackedFoveationValueType::Int},
 	{"DisableForInvalidData", "packedFoveationDisableForInvalidData", PackedFoveationValueType::Bool},
 	{"Enable", "enablePackedFoveation", PackedFoveationValueType::Bool},
 };
@@ -243,6 +244,7 @@ static std::string GetPackedFoveationValue(const PackedFoveationOption& option){
 	if(key == "packedFoveationFoveaPadding") return PackPackedFoveationDouble(shader.packedFoveationFoveaPadding);
 	if(key == "packedFoveationDataThreshold") return PackPackedFoveationDouble(shader.packedFoveationDataThreshold);
 	if(key == "packedFoveationFoveaTransition") return PackPackedFoveationDouble(shader.packedFoveationFoveaTransition);
+	if(key == "packedFoveationDataPixelSize") return PackPackedFoveationInt((uint32_t)shader.packedFoveationDataPixelSize, 4);
 	if(key == "packedFoveationDisableForInvalidData") return PackPackedFoveationBool(shader.packedFoveationDisableForInvalidData);
 	if(key == "enablePackedFoveation") return PackPackedFoveationBool(shader.enablePackedFoveation);
 	return "";

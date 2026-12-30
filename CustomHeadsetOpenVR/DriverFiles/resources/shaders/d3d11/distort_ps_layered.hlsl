@@ -499,18 +499,24 @@ float3 quatRotate(float4 q, float3 v)
 	return v + cross(q.xyz, t) + t * q.w;
 }
 
+
+#ifndef PACKED_FOVEATION_DATA_PIXEL_SIZE
+#define PACKED_FOVEATION_DATA_PIXEL_SIZE 5
+#endif
+
 // Rebuild the reproject quaternion the forward packed as 3 x 16-bit components
 // (x, y, z), one bit per color channel across 16 pixels
 float4 readQuat1BitPerChannel(Texture2D tex, inout bool valid, in int2 intOffset){
+	intOffset += (uint)PACKED_FOVEATION_DATA_PIXEL_SIZE / (uint)2;
 	uint value = 0;// current 16-bit accumulator
 	uint offset = 0;// bit offset in value
 	float3 rgb = 0;//rgb data from texture
 	// x: px 0-4 (all 3 channels) + R of px5 = 16 bits; px5's G/B
 	// are skipped here and re-used to seed y below.
-	for (uint pxX = 0u; pxX < 6u; pxX++){
-		rgb = tex.Load(int3(intOffset.x + pxX, intOffset.y, 0)).rgb;
+	for (uint px1 = 0u; px1 < 6u; px1++){
+		rgb = tex.Load(int3(intOffset.x + px1 * PACKED_FOVEATION_DATA_PIXEL_SIZE, intOffset.y, 0)).rgb;
 		value |= (uint)(rgb.r > PACKED_FOVEATION_DATA_THRESHOLD) << (offset++);
-		if(pxX < 5){
+		if(px1 < 5){
 			value |= (uint)(rgb.g > PACKED_FOVEATION_DATA_THRESHOLD) << (offset++);
 			value |= (uint)(rgb.b > PACKED_FOVEATION_DATA_THRESHOLD) << (offset++);
 		}
@@ -525,11 +531,11 @@ float4 readQuat1BitPerChannel(Texture2D tex, inout bool valid, in int2 intOffset
 	value = (uint)(rgb.g > PACKED_FOVEATION_DATA_THRESHOLD);
 	value |= (uint)(rgb.b > PACKED_FOVEATION_DATA_THRESHOLD) << 1;
 	offset = 2;
-	for (uint pxY = 6u; pxY < 11u; pxY++){
-		rgb = tex.Load(int3(intOffset.x + pxY, intOffset.y, 0)).rgb;
+	for (uint px2 = 6u; px2 < 11u; px2++){
+		rgb = tex.Load(int3(intOffset.x + px2 * PACKED_FOVEATION_DATA_PIXEL_SIZE, intOffset.y, 0)).rgb;
 		value |= (uint)(rgb.r > PACKED_FOVEATION_DATA_THRESHOLD) << (offset++);
 		value |= (uint)(rgb.g > PACKED_FOVEATION_DATA_THRESHOLD) << (offset++);
-		if(pxY < 10){
+		if(px2 < 10){
 			value |= (uint)(rgb.b > PACKED_FOVEATION_DATA_THRESHOLD) << (offset++);
 		}
 	}
@@ -537,8 +543,8 @@ float4 readQuat1BitPerChannel(Texture2D tex, inout bool valid, in int2 intOffset
 	// z: px10's leftover B + px 11-15 (all 3) = 16 bits
 	value = (uint)(rgb.b > PACKED_FOVEATION_DATA_THRESHOLD);
 	offset = 1;
-	for (uint pxZ = 11u; pxZ < 16u; pxZ++){
-		rgb = tex.Load(int3(intOffset.x + pxZ, intOffset.y, 0)).rgb;
+	for (uint px3 = 11u; px3 < 16u; px3++){
+		rgb = tex.Load(int3(intOffset.x + px3 * PACKED_FOVEATION_DATA_PIXEL_SIZE, intOffset.y, 0)).rgb;
 		value |= (uint)(rgb.r > PACKED_FOVEATION_DATA_THRESHOLD) << (offset++);
 		value |= (uint)(rgb.g > PACKED_FOVEATION_DATA_THRESHOLD) << (offset++);
 		value |= (uint)(rgb.b > PACKED_FOVEATION_DATA_THRESHOLD) << (offset++);
@@ -674,6 +680,14 @@ float4 sampleSceneTexture(in Texture2D<float4> tex, in float2 uv, in float2 dx, 
 	bool isFovea = false;
 	float4 foveaColor = 0; // used for transitioning foveia region
 	if(isScene){
+		// Get the offset of the start of the image for reading data.
+		float2 dataOffset = (textureRange.xy - float2(textureRange.z, textureRange.w));
+		int2 intOffset = int2(0, 0) + dataOffset * textureSize;
+		
+		// offset samples that would hit the data to outside the data
+		float2 safeOffset = dataOffset + PACKED_FOVEATION_DATA_PIXEL_SIZE * (float2(16,1) * float2(1.2,2)/*multiply to ensure nothing gets sampled*/) / (float2)textureSize;
+		
+		
 		// Map from the full texture to the eye's own [-1,1] space.
 		uv -= textureRange.xy;
 		uv /= textureRange.zw;
@@ -681,8 +695,6 @@ float4 sampleSceneTexture(in Texture2D<float4> tex, in float2 uv, in float2 dx, 
 		
 		float2 centerSize = float2(PACKED_FOVEATION_CENTER_SIZE);
 		
-		// Get the offset of the start of the image for reading data.
-		int2 intOffset = int2(0, -1) + (textureRange.xy - float2(textureRange.z, -textureRange.w)) * textureSize;
 		
 		bool valid = true;
 		// Read back the relative rotation the forward packed into the data row.
@@ -697,8 +709,7 @@ float4 sampleSceneTexture(in Texture2D<float4> tex, in float2 uv, in float2 dx, 
 			float3 fovRay = normalize(fovPfar.xyz / fovPfar.w - fovPnear.xyz / fovPnear.w);
 			
 			// Reproject the ray into the foveation camera's space with the quaternion
-			float4 foveaQuat = float4(-camQuat.x, camQuat.y, -camQuat.z, camQuat.w);
-			float3 fovDir = quatRotate(foveaQuat, fovRay);
+			float3 fovDir = quatRotate(camQuat, fovRay);
 			
 			// Project onto the foveation image plane with its fov.
 			float fovDepth = -fovDir.z;
@@ -714,8 +725,8 @@ float4 sampleSceneTexture(in Texture2D<float4> tex, in float2 uv, in float2 dx, 
 				// centred box sits on the composite centre -> native (0,0)
 				float2 foveaOrigin = float2(0.0, 0.0);
 				#else
-				// corner box at the composite origin -> native (sx-1, 1-sy)
-				float2 foveaOrigin = -(1.0 - centerSize) * float2(1.0, -1.0);
+				// corner box at the composite origin -> native (sx-1, sy-1)
+				float2 foveaOrigin = -(1.0 - centerSize);
 				#endif
 				fovImage -= 0.5;
 				uv = (fovImage * 2.0) * centerSize * PACKED_FOVEATION_FOVEA_SAMPLE_SCALE + foveaOrigin;
@@ -737,11 +748,14 @@ float4 sampleSceneTexture(in Texture2D<float4> tex, in float2 uv, in float2 dx, 
 			}
 			if(!isFovea){
 				// Background: this pixel's point in its packed cell
-				float2 unpackedUV = float2(origUv.x * 0.5 + 0.5, -origUv.y * 0.5 + 0.5);
+				float2 unpackedUV = float2(origUv.x * 0.5 + 0.5, origUv.y * 0.5 + 0.5);
 				float2 packedUV = packedFoveationInvMap(unpackedUV, centerSize.x, centerSize.y,
 					PACKED_FOVEATION_CELL_SIDE, PACKED_FOVEATION_TYPE1_CELLS,
 					PACKED_FOVEATION_TYPE1_GRID_W, PACKED_FOVEATION_TYPE2_GRID_W);
-				uv = (packedUV * 2.0 - 1.0) * float2(1.0, -1.0);
+				if(packedUV.x < safeOffset.x && packedUV.y < safeOffset.y){
+					packedUV.y = safeOffset.y;
+				}
+				uv = packedUV * 2.0 - 1.0;
 			}
 		}
 		

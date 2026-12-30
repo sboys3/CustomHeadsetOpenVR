@@ -762,6 +762,7 @@ Bytecode DistortionShader(bool muraCorrection = false, bool noDistortion = false
 	std::string packedFoveationInvTanY;
 	std::string packedFoveationSampleScale;
 	std::string packedFoveationFoveaSampleScale;
+	std::string packedFoveationDataPixelSize;
 	std::string packedFoveationGrid;
 	std::string packedFoveationCells;
 	std::string packedFoveationCenterSize;
@@ -790,6 +791,8 @@ Bytecode DistortionShader(bool muraCorrection = false, bool noDistortion = false
 		}
 		packedFoveationDataThreshold = fmtDecimal(driverConfig.customShader.packedFoveationDataThreshold);
 		defines[definesCount++] = {"PACKED_FOVEATION_DATA_THRESHOLD", packedFoveationDataThreshold.c_str()};
+		packedFoveationDataPixelSize = std::to_string(driverConfig.customShader.packedFoveationDataPixelSize);
+		defines[definesCount++] = {"PACKED_FOVEATION_DATA_PIXEL_SIZE", packedFoveationDataPixelSize.c_str()};
 		if(driverConfig.customShader.packedFoveationDisableForInvalidData){
 			defines[definesCount++] = {"PACKED_FOVEATION_DISABLE_FOR_INVALID_DATA", "1"};
 		}
@@ -1270,6 +1273,7 @@ void ShaderReplacement::CheckSettingsThread(){
 				reloadShaders |= driverConfig.customShader.packedFoveationCellPadding != driverConfigOld.customShader.packedFoveationCellPadding;
 				reloadShaders |= driverConfig.customShader.packedFoveationFoveaPadding != driverConfigOld.customShader.packedFoveationFoveaPadding;
 				reloadShaders |= driverConfig.customShader.packedFoveationFoveaTransition != driverConfigOld.customShader.packedFoveationFoveaTransition;
+				reloadShaders |= driverConfig.customShader.packedFoveationDataPixelSize != driverConfigOld.customShader.packedFoveationDataPixelSize;
 				reloadShaders |= driverConfig.customShader.softClipEnabled != driverConfigOld.customShader.softClipEnabled;
 				reloadShaders |= driverConfig.customShader.softClipPoint != driverConfigOld.customShader.softClipPoint;
 				reloadShaders |= driverConfig.customShader.softClipStrength != driverConfigOld.customShader.softClipStrength;

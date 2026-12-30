@@ -547,6 +547,23 @@
             </mat-slider>
         </div>
     </div>
+    <div class="field">
+        <div class="title">
+            <span i18n>Packed Foveation Data Pixel Size</span>
+            <app-field-tip i18n-info
+                info="Pixel size of the packed foveation data. This controls the size of each section of data used to transmit rotation. This must match the application settings." />
+            <app-reset-button [canReset]="settings.customShader.packedFoveationDataPixelSize!=defaults.customShader.packedFoveationDataPixelSize"
+                (resetClick)="nested('customShader').resetOption('packedFoveationDataPixelSize')"></app-reset-button>
+        </div>
+        <div class="control">
+            <input matInput [(ngModel)]="settings.customShader.packedFoveationDataPixelSize" step="1"
+                (ngModelChange)="saveConfigSettings()" type="number">
+            <mat-slider max="20" min="1" step="1" showTickMarks>
+                <input matSliderThumb [(ngModel)]="settings.customShader.packedFoveationDataPixelSize"
+                    (ngModelChange)="saveConfigSettings()">
+            </mat-slider>
+        </div>
+    </div>
 </mat-expansion-panel>
 }
 }
