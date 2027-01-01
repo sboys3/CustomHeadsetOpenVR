@@ -29,6 +29,10 @@ export class AppComponent implements OnDestroy {
       route: '/distortion-profile',
     },
     {
+      name: $localize`Smoothing`,
+      route: '/smoothing',
+    },
+    {
       name: $localize`App Settings`,
       route: '/app-settings'
     }

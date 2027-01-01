@@ -7,6 +7,7 @@
 #include "../Helpers/PimaxHandTracking.h"
 #include "../Helpers/MiscHelper.h"
 #include "../Helpers/vr_blockqueue.h"
+#include "../Tracking/ControllerPoseSmoothing.h"
 
 #include <DirectXMath.h>
 #include <filesystem>
@@ -18,6 +19,25 @@
 // Matches driver_aapvr.
 static constexpr uint64_t k_UniverseId = 30;
 
+static PoseStab::PoseStabilizer s_poseStabilizer;
+static std::atomic<bool> s_poseStabilizerResetRequested[2] = {};
+static uint32_t s_poseStabilizerConfigGeneration = UINT32_MAX;
+
+static void RefreshControllerSmoothingConfig() {
+	PoseStab::RefreshControllerPoseSmoothingConfigIfChanged(
+		s_poseStabilizer,
+		driverConfigGeneration.load(),
+		s_poseStabilizerConfigGeneration,
+		[] {
+			std::lock_guard<std::mutex> lock(driverConfigLock);
+			PoseStab::ControllerPoseSmoothingConfigSnapshot config;
+			config.enabled = driverConfig.poseSmoothing.enable;
+			config.sensitivity = driverConfig.poseSmoothing.sensitivity;
+			config.generation = driverConfigGeneration.load();
+			return config;
+		});
+}
+
 // A driver for Pimax Crystal controllers.
 class PimaxCrystalControllerDriver : public vr::ITrackedDeviceServerDriver {
 public:
@@ -26,6 +46,7 @@ public:
 
 	vr::EVRInitError Activate(uint32_t unObjectId) override {
 		deviceIndex = unObjectId;
+		s_poseStabilizerResetRequested[role == vr::TrackedControllerRole_LeftHand ? 0 : 1].store(true);
 
 		const bool isLeft = role == vr::TrackedControllerRole_LeftHand;
 
@@ -303,11 +324,13 @@ public:
 				pose.poseIsValid = true;
 				pose.result = vr::TrackingResult_Running_OK;
 			}
+			PoseStab::ApplyControllerPoseSmoothing(s_poseStabilizer, PoseStab::ControllerSmoothingDeviceForRole(role), poseState.TimeInSeconds, pose);
 			vr::VRServerDriverHost()->TrackedDevicePoseUpdated(deviceIndex, pose, sizeof(pose));
 		}
 	}
 
 	void Disconnect() {
+		s_poseStabilizerResetRequested[role == vr::TrackedControllerRole_LeftHand ? 0 : 1].store(true);
 		vr::DriverPose_t pose = {};
 		pose.qWorldFromDriverRotation.w = pose.qDriverFromHeadRotation.w = pose.qRotation.w = 1.0;
 		isConnected = false;
@@ -581,6 +604,8 @@ void PimaxSlamDriver::StopPvrTracking() {
 
 void PimaxSlamDriver::PvrTrackingThread() {
 	SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_TIME_CRITICAL);
+	s_poseStabilizer.ResetAll();
+	s_poseStabilizerConfigGeneration = UINT32_MAX;
 
 	const HANDLE timer = CreateWaitableTimer(nullptr, false, nullptr);
 	const LARGE_INTEGER noDelay = {};
@@ -598,6 +623,7 @@ void PimaxSlamDriver::PvrTrackingThread() {
 		}
 
 		const auto pvrNow = GetPvrTime();
+		RefreshControllerSmoothingConfig();
 
 		pvrTrackingState trackingState = {};
 		{
@@ -655,6 +681,9 @@ void PimaxSlamDriver::PvrTrackingThread() {
 			std::shared_lock lock(s_controllerDriverMutex);
 
 			for (uint32_t side = 0; side < 2; side++) {
+				if (s_poseStabilizerResetRequested[side].exchange(false)) {
+					s_poseStabilizer.ResetDevice(side == 0 ? PoseStab::DeviceLeftController : PoseStab::DeviceRightController);
+				}
 				if (s_controllerDriver[side]) {
 					s_controllerDriver[side]->UpdateTrackingState(trackingState.HandPoses[side]);
 				}

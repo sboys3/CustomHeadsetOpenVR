@@ -8,6 +8,7 @@ import { PathsService } from './paths.service';;
 import { JsonSettingServiceBase } from './JsonSettingServiceBase';
 import { cleanJsonComments } from '../helpers';
 import { DriverInfoService } from './driver-info.service';
+import { normalizePoseSmoothingSettings } from '../pages/smoothing/smoothing-profiles';
 export type DistortionProfileEntry = {
   name: string;
   displayName?: string;
@@ -27,6 +28,11 @@ export class DriverSettingService extends JsonSettingServiceBase<Settings> {
   public readonly distortionProfileList = this._distortionProfileList.asReadonly();
   constructor(private pathService: PathsService, driverInfoService: DriverInfoService) {
     super(pathService.settingPath, pathService.appDataDirPath, computed(() => driverInfoService.values()?.defaultSettings ?? ({} as Settings)), false, true);
+  }
+  protected override normalizeSettingValue(value: unknown): unknown {
+    if (value === null || typeof value !== 'object' || Array.isArray(value)) { return value; }
+    const settings = value as Settings;
+    return { ...settings, poseSmoothing: normalizePoseSmoothingSettings(settings.poseSmoothing) };
   }
   protected override async init() {
     await super.init();

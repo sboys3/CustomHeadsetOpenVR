@@ -7,6 +7,7 @@
 #include "nlohmann/json.hpp"
 #include "../Driver/DriverLog.h"
 #include "ConfigSocketServer.h"
+#include "ConfigJson.h"
 #include "../Distortion/DistortionProfileConstructor.h"
 #ifdef _WIN32
 #include "Windows.h"
@@ -546,6 +547,9 @@ void ConfigLoader::ParseConfig(){
 		if(data["serialBlacklist"].is_array()){
 			newConfig.serialBlacklist = data["serialBlacklist"].get<std::vector<std::string>>();
 		}
+		if (data["poseSmoothing"].is_object()) {
+			parsePoseSmoothingConfig(data["poseSmoothing"], newConfig.poseSmoothing);
+		}
 		// write to global config
 		{
 			std::lock_guard<std::mutex> lock(driverConfigLock);
@@ -553,6 +557,7 @@ void ConfigLoader::ParseConfig(){
 			driverConfigOld = driverConfig;
 			driverConfig = newConfig;
 			freeLighthouseOverrides(oldConfig.lighthouseOverrides);
+			driverConfigGeneration++;
 		}
 		// wake the socket server event monitor so it sends the current state events to clients
 		configSocketServer.BroadcastStateEvents();
@@ -792,6 +797,10 @@ void ConfigLoader::WriteInfo(){
 					{"softClipEnabled", defaultSettings.customShader.softClipEnabled},
 					{"softClipPoint", defaultSettings.customShader.softClipPoint},
 					{"softClipStrength", defaultSettings.customShader.softClipStrength},
+				}},
+				{"poseSmoothing", {
+					{"enable", defaultSettings.poseSmoothing.enable},
+					{"sensitivity", defaultSettings.poseSmoothing.sensitivity},
 				}},
 				{"forceTracking", defaultSettings.forceTracking},
 				{"forceTrackingHeadsetOnly", defaultSettings.forceTrackingHeadsetOnly},
